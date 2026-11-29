@@ -36,3 +36,12 @@ Tu compañera Rhea lucha a tu lado; usa "Switch" para que ella tome el frente.
 Ábrelo en  https://TU-USUARIO.github.io/mazmorras/torre.html
 Controles: WASD mover · J/clic atacar · K L I habilidades · Q Switch · Espacio esquivar
            R curarse · E interactuar · Esc menú.  En móvil: joystick a la izquierda.
+
+TALLO ARCANO (tallo.html) - tercer juego
+========================================
+Haz crecer un tallo mágico hacia el cielo a través de 7 biomas de fantasía.
+Sobrevive a las plagas, sube de nivel y elige mejoras (7 armas y 7 pasivas).
+Cada 400 m aparece un guardián que bloquea el paso. Al marchitarte ganas savia
+dorada para comprar mejoras permanentes en el Semillero.
+Ábrelo en  https://TU-USUARIO.github.io/mazmorras/tallo.html
+Controles: WASD / flechas, o arrastra el ratón o el dedo. Las armas disparan solas. Esc = pausa.
