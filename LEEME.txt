@@ -27,3 +27,12 @@ ACTUALIZAR EL JUEGO MÁS ADELANTE
 AVISO SOBRE LAS PARTIDAS
 Las partidas se guardan en cada navegador o app por separado. Lo jugado en el enlace
 de Claude no pasa a la app instalada, y borrar los datos del navegador borra las partidas.
+
+TORRE ETERNA (torre.html) - segundo juego
+=========================================
+RPG de acción en un mundo virtual: sube los 100 pisos de la torre, cada uno con su
+campo de monstruos, una ciudad segura con Cristal (tienda, forja y viaje) y un jefe.
+Tu compañera Rhea lucha a tu lado; usa "Switch" para que ella tome el frente.
+Ábrelo en  https://TU-USUARIO.github.io/mazmorras/torre.html
+Controles: WASD mover · J/clic atacar · K L I habilidades · Q Switch · Espacio esquivar
+           R curarse · E interactuar · Esc menú.  En móvil: joystick a la izquierda.
