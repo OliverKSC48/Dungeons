@@ -1,0 +1,29 @@
+MAZMORRAS DE BLOQUES - App web instalable
+=========================================
+
+Archivos (súbelos TODOS juntos, sin carpetas):
+  index.html               el juego
+  manifest.webmanifest     nombre, icono y colores de la app
+  sw.js                    permite jugar sin internet
+  icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png, favicon-32.png   iconos
+
+PUBLICARLA GRATIS CON GITHUB PAGES
+1. Crea una cuenta en https://github.com
+2. Pulsa "New repository". Nombre: mazmorras. Márcalo como "Public" y pulsa "Create repository".
+3. Pulsa "uploading an existing file", arrastra (o elige) los 8 archivos y pulsa "Commit changes".
+4. Ve a Settings > Pages. En "Branch" elige "main" y "/ (root)" y pulsa Save.
+5. Espera 1 o 2 minutos. Tu juego estará en:  https://TU-USUARIO.github.io/mazmorras/
+
+INSTALARLA EN EL MÓVIL O LA TABLET
+- Android (Chrome): abre la dirección > menú ⋮ > "Instalar aplicación" (o "Añadir a pantalla de inicio").
+- iPhone / iPad (Safari): abre la dirección > botón Compartir > "Añadir a pantalla de inicio".
+La primera vez necesitas internet. Después funciona también sin conexión.
+
+ACTUALIZAR EL JUEGO MÁS ADELANTE
+1. Sube el index.html nuevo al mismo repositorio (sustituye al anterior).
+2. Abre sw.js en GitHub (icono del lápiz) y cambia  mazmorras-v1  por  mazmorras-v2  (v3, v4...).
+3. Abre la app con internet dos veces: la primera descarga la versión nueva y la segunda ya la muestra.
+
+AVISO SOBRE LAS PARTIDAS
+Las partidas se guardan en cada navegador o app por separado. Lo jugado en el enlace
+de Claude no pasa a la app instalada, y borrar los datos del navegador borra las partidas.
