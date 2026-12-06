@@ -1035,7 +1035,7 @@ function mainMenu(){state='menu';G=null;P=null;showHud(false);const s=hasSave()?
  <button class="b" id="mNew">Nueva partida</button><button class="b grey" id="mHelp">Cómo se juega</button></div>`);
  ovBack=null;
  on('#mCont',()=>{G=loadSave();for(const it of[...Object.values(G.eq),...G.bag])if(it&&it.id>=IID)IID=it.id+1;startGame()});
- on('#mNew',()=>{if(s&&!confirm('Empezar una partida nueva borrará la actual. ¿Seguir?'))return;createScreen()});
+ on('#mNew',()=>{if(!s)return createScreen();showOv(`<h2>¿Partida nueva?</h2><p>Se borrará la partida de ${esc(s.name)} (${CLS[s.cls].n} Nv ${s.lvl}, piso ${s.floor}).</p><button class="b grey" id="nNo">Cancelar</button><button class="b red" id="nYes">Borrar y empezar</button>`);ovBack=mainMenu;on('#nNo',mainMenu);on('#nYes',createScreen)});
  on('#mHelp',()=>helpScreen(mainMenu))}
 function helpScreen(back){state=state==='menu'?'menu':'info';showOv(`<h2>Cómo se juega</h2>
  <div class="keys"><b>Teclado y ratón</b><br>WASD / flechas: moverse · Ratón: apuntar<br>Clic izquierdo (o J): atacar · Clic derecho (o E/K): habilidad<br>Espacio / Mayús: esquivar · Q: poción · I / Tab: inventario · Esc: pausa<br><br>
