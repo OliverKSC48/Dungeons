@@ -56,6 +56,7 @@ input[type=text]:focus{outline:none;border-color:var(--gold)}
 .sw.on{box-shadow:0 0 0 3px var(--gold)}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .seg button{min-height:44px;border:2px solid var(--line);background:#1d1526;border-radius:6px;font-weight:700}
+.looked{display:flex;flex-direction:column;gap:12px}.seg.s2{grid-template-columns:repeat(2,minmax(0,1fr))}.seg.s4{grid-template-columns:repeat(4,minmax(0,1fr))}.seg.s4 button{font-size:13px;padding:0 2px}.sw.sm{width:34px;height:34px}
 .seg button.on{border-color:var(--gold);color:#ffe2a8;background:#2e2136}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;cursor:pointer}
 .chk input{width:22px;height:22px;accent-color:#c0392b}
@@ -211,16 +212,17 @@ input[type=range]{width:200px;accent-color:#d9a95b;height:44px}
 
 <div id="create" class="screen hide">
   <div class="sheet">
-    <h2>Forja a tu héroe</h2>
+    <h2>Crea a tu héroe</h2>
+    <div><div class="lbl">Nombre</div><input type="text" id="nameIn" maxlength="16" autocomplete="off" value="Aldric"></div>
+    <div id="lookEd" class="looked"></div>
+    <button class="btn sm" id="bRand">🎲 Aspecto aleatorio</button>
     <div><div class="lbl">Arma inicial</div><div class="clsrow" id="clsRow"></div></div>
     <p class="desc" id="clsDesc"></p>
     <div class="statline" id="clsStats"></div>
-    <div><div class="lbl">Nombre</div><input type="text" id="nameIn" maxlength="16" autocomplete="off" value="Aldric"></div>
-    <div><div class="lbl">Color del emblema</div><div class="swrow" id="swRow"></div></div>
     <div><div class="lbl">Dificultad</div><div class="seg" id="diffSeg"></div></div>
     <label class="chk"><input type="checkbox" id="hcIn"> Modo extremo: si mueres, pierdes la partida</label>
     <p class="warn hide" id="ovWarn">Ya tienes una partida guardada. Empezar una nueva la sustituirá.</p>
-    <div class="crow"><button class="btn" id="bBack">Volver</button><button class="btn pri" id="bStart">Descender</button></div>
+    <div class="crow"><button class="btn" id="bBack">Volver</button><button class="btn pri" id="bStart">Empezar</button></div>
   </div>
 </div>
 
@@ -456,6 +458,30 @@ function buildWeapon(R,type,glow){
  if(type==='baston'){w.rotation.set(-.1,0,0);add(w,GEO.cyl6,wood,.045,1.6,.045,0,.3,0);add(w,GEO.cone4,gold,.12,.2,.12,0,1.12,0);R.glow=add(w,GEO.oct,gm||G(0x9ab8ff,2),.14,.14,.14,0,1.3,0)}
  if(type==='arco'){const b=R.bow=grp(R.handL,0,-.04,0);const arc=add(b,GEO.bowArc,wood,1,1,1);arc.rotation.set(0,Math.PI/2,Math.PI);add(b,BOX,M(0xeeeeee),.012,.012,1);add(b,BOX,M(0x3a2a1a),.07,.12,.08);if(gm)R.glow=add(b,GEO.oct,gm,.06,.06,.06,0,-.07,0);R.restL=-.55}
 }
+const LOOK_OPT={
+ skin:{n:'Piel',sw:['#f3d2b3','#e0b090','#c68a5e','#9a6440','#6a4128','#9ec48a']},
+ hair:{n:'Pelo',seg:[['calvo','Calvo'],['corto','Corto'],['largo','Largo'],['cresta','Cresta']]},
+ hairC:{n:'Color de pelo',sw:['#2a1a12','#6a3a1e','#b8742e','#e8c870','#d8d8d8','#b03028']},
+ beard:{n:'Barba',seg:[['no','No'],['si','Sí']]},
+ head:{n:'Cabeza',seg:[['nada','Nada'],['capucha','Capucha'],['sombrero','Sombrero'],['casco','Casco']]},
+ body:{n:'Complexión',seg:[['delgada','Delgada'],['normal','Normal'],['fuerte','Fuerte']]},
+ outfit:{n:'Atuendo',seg:[['aventurero','Aventurero'],['tunica','Túnica'],['armadura','Armadura']]},
+ color:{n:'Color principal',sw:['#c0392b','#2e6fd6','#2f9e5a','#8e44ad','#d4a017','#e8e8e8','#3a3a44','#8a5a3a']},
+ color2:{n:'Color secundario',sw:['#4a3a30','#2a2a34','#6a6a74','#d8c8a0','#3a4a2a','#5a2030']},
+ cape:{n:'Capa',seg:[['no','No'],['si','Sí']]}};
+const LOOK_DEF={skin:'#e0b090',hair:'corto',hairC:'#6a3a1e',beard:'no',head:'nada',body:'normal',outfit:'aventurero',color:'#c0392b',color2:'#4a3a30',cape:'si'};
+const hx=c=>new THREE.Color(c).getHex();
+function lookRig(L,wt,glow){L=Object.assign({},LOOK_DEF,L||{});const c1=hx(L.color),c2=hx(L.color2),arm=L.outfit==='armadura';
+ const o={skin:hx(L.skin),torso:arm?0x8a8f9c:c1,legs:c2,arms:arm?0x7a7f8c:c1,thin:L.body==='delgada',scale:L.body==='fuerte'?1.08:L.body==='delgada'?.97:1,robe:L.outfit==='tunica',trim:arm?c1:0xd9a95b,
+  pauldron:arm?0xb8bcc6:L.body==='fuerte'?c2:undefined,weapon:wt||'espada',wglow:glow??(wt==='baston'?0x9ab8ff:null),cape:L.cape==='si'?c1:undefined,shield:arm&&wt==='espada'?c1:undefined,restR:wt==='baston'?-.35:undefined};
+ if(L.head==='capucha'){o.head='hood';o.hood=c1}else if(L.head==='sombrero'){o.head='hat';o.hat=c1}else if(L.head==='casco'){o.head='helmet';o.helm=0x9aa0ac;o.plume=c1}
+ const R=humanoid(o),hm=M(hx(L.hairC)),H=R.head,cov=L.head==='casco'||L.head==='capucha';
+ if(!cov&&L.hair==='corto'){add(H,BOX,hm,.44,.1,.44,0,.43,0);add(H,BOX,hm,.44,.3,.08,0,.28,-.2)}
+ if(!cov&&L.hair==='largo'){add(H,BOX,hm,.44,.1,.44,0,.43,0);add(H,BOX,hm,.44,.62,.1,0,.12,-.21);add(H,BOX,hm,.06,.42,.34,-.22,.2,-.04);add(H,BOX,hm,.06,.42,.34,.22,.2,-.04)}
+ if(!cov&&L.hair==='cresta')add(H,BOX,hm,.09,.16,.42,0,.47,0);
+ if(L.hair!=='calvo'&&L.head==='sombrero')add(H,BOX,hm,.44,.26,.08,0,.22,-.2);
+ if(L.beard==='si'){add(H,BOX,hm,.36,.15,.06,0,.05,.215);add(H,BOX,hm,.06,.16,.18,-.18,.1,.13);add(H,BOX,hm,.06,.16,.18,.18,.1,.13)}
+ return R}
 function heroRig(cls,color,glow){
  if(cls==='guerrero')return humanoid({skin:0xe0b090,torso:0x8a8f9c,legs:0x4a3a30,arms:0x7a7f8c,pauldron:0xb8bcc6,head:'helmet',helm:0x9aa0ac,plume:color,cape:color,weapon:'espada',shield:color,wglow:glow});
  if(cls==='arcanista')return humanoid({skin:0xe0b090,torso:color,robe:true,arms:color,head:'hat',hat:color,weapon:'baston',wglow:glow??0x9ab8ff,restR:-.35});
@@ -553,7 +579,7 @@ const wIco=c=>c==='guerrero'?'espada':c==='arcanista'?'baston':'arco';
 
 // ================= HÉROE =================
 let hero=null,S={};const P={x:0,z:0,r:.42,face:0,R:null,cds:[0,0,0],cdk:{},atkCd:0,dodgeCd:0,potCd:0,invuln:0,roll:null,dash:null,spin:0,buff:{},faceT:0,regT:0,hurtT:0,dead:false};
-function newHero(name,wt,color,diff,hc){hero={v:2,name,color,diff,hc,bar:[null,null,null],lvl:1,xp:0,pts:0,sp:0,attr:{fue:0,des:0,int:0,vit:0},skills:{},gold:30,pots:3,bag:[],eq:{},floor:1,best:1,kills:0,deaths:0,shop:null,shopF:0,zone:'mundo',dprog:{},cleared:{},wopen:[],seed:ri(1,1e9),wexp:null,wx:null,wz:null};
+function newHero(name,wt,look,diff,hc){hero={v:3,name,color:look.color,look:Object.assign({},look),diff,hc,bar:[null,null,null],lvl:1,xp:0,pts:0,sp:0,attr:{fue:0,des:0,int:0,vit:0},skills:{},gold:30,pots:3,bag:[],eq:{},floor:1,best:1,kills:0,deaths:0,shop:null,shopF:0,zone:'mundo',dprog:{},cleared:{},wopen:[],seed:ri(1,1e9),wexp:null,wx:null,wz:null};
  hero.sp=1;const w=genItem(1,0,'arma',0,wt);hero.eq.arma=w;recalc();P.hp=S.maxHp;P.mp=S.maxMp}
 function xpNeed(l){return Math.floor(40*Math.pow(l,1.55))}
 function recalc(){const C=HB,W=WTY[WT()],a={};for(const k in C.base)a[k]=C.base[k]+hero.attr[k];let dmgW=0,armor=0,hp=0,mp=0,crit=0,vel=0,ls=0,reg=0,dmgp=0;
@@ -1075,10 +1101,10 @@ const INTXT={chest:'Abrir el cofre',shrine:'Activar el santuario',merchant:'Come
 function intTxt(t){if(t.kind==='stairs')return dungeonDone()?'Volver a la superficie':'Descender al siguiente piso';if(t.kind==='dungeon'){const D=DUNG[t.d];return 'Entrar: '+D.n+' (nivel '+D.f0+'+)'+(hero.cleared[t.d]?' ✓':'')}if(t.kind==='exit')return 'Salir a la superficie';if(t.kind==='fuente')return 'Beber de la fuente';return INTXT[t.kind]}
 
 // ================= JUGADOR =================
-function buildPlayer(){if(P.R)scene.remove(P.R.root);const w=hero.eq.arma;P.R=heroRig(WTY[WT()].look,new THREE.Color(hero.color).getHex(),w?(w.rar>0?RCOL[w.rar]:null):null);P.R.root.visible=false;scene.add(P.R.root);buildVM()}
+function buildPlayer(){if(P.R)scene.remove(P.R.root);const w=hero.eq.arma;P.R=lookRig(hero.look,WT(),w?(w.rar>0?RCOL[w.rar]:null):null);P.R.root.visible=false;scene.add(P.R.root);buildVM()}
 // arma en primer plano (escala 0.3 para no atravesar muros)
 const vm=new THREE.Group();vm.scale.setScalar(.3);camera.add(vm);
-function buildVM(){while(vm.children.length)vm.remove(vm.children[0]);const c=WTY[WT()].look,col=new THREE.Color(hero.color).getHex(),w=hero.eq.arma,gl=w&&w.rar>0?RCOL[w.rar]:null,skin=M(0xe0b090);
+function buildVM(){while(vm.children.length)vm.remove(vm.children[0]);const c=WTY[WT()].look,LK=Object.assign({},LOOK_DEF,hero.look||{}),col=hx(LK.outfit==='armadura'?'#8a8f9c':LK.color),w=hero.eq.arma,gl=w&&w.rar>0?RCOL[w.rar]:null,skin=M(hx(LK.skin));
  const V={g:grp(vm)};V.R=grp(V.g,.36,0,0);V.L=grp(V.g,-.36,0,0);V.rx=.36;V.lx=-.36;
  if(c==='guerrero'){const g=V.w=grp(V.R,0,-.34,-.6);g.rotation.set(-.3,0,.35);add(g,BOX,M(0x8a8f9c),.13,.13,.5,0,-.06,.27);add(g,BOX,M(0xb8bcc6),.15,.15,.15);add(g,BOX,M(0x6b4423),.05,.22,.05,0,.1,0);add(g,BOX,M(0xd9a95b),.28,.05,.08,0,.21,0);add(g,BOX,M(0xc8cdd8),.08,.85,.025,0,.66,0);if(gl)add(g,BOX,G(gl,1.8),.025,.78,.035,0,.66,0);
   const sh=V.hl=grp(V.L,-.06,-.5,-.62);sh.rotation.set(.15,.85,0);add(sh,BOX,M(col),.52,.62,.06);add(sh,BOX,M(0xd9a95b),.18,.18,.08,0,0,-.03);add(sh,BOX,M(0x6a6a74),.56,.06,.08,0,.31,0);add(sh,BOX,M(0x6a6a74),.56,.06,.08,0,-.31,0)}
@@ -1283,19 +1309,22 @@ function refreshTitle(){const s=store.get(SAVEK,null);$('bCont').classList.toggl
 $('bNew').onclick=()=>{initAudio();sfx('ui');state='create';show('create');$('ovWarn').classList.toggle('hide',!store.get(SAVEK,null));setPv('create');renderCreate()};
 $('bCont').onclick=()=>{initAudio();const s=store.get(SAVEK,null);if(!s)return;hero=s;migrate(hero);startGame()}
 function migrate(h){h.shop=h.shop||null;if(!h.zone){h.zone='mundo';h.dprog={};h.cleared={};DUNG.forEach((D,i)=>{if(h.best>=D.f0)h.dprog[i]=Math.min(h.best,D.endless?h.best:D.f0+3);if(!D.endless&&h.best>D.f0+3)h.cleared[i]=1})}h.dprog=h.dprog||{};h.cleared=h.cleared||{};h.wopen=h.wopen||[];h.seed=h.seed||ri(1,1e9);
- if(!h.bar){const ow=WCLS[h.cls]||'espada',old={guerrero:['torbellino','carga','grito'],arcanista:['fuego','hielo','meteoro'],cazador:['multi','trampa','lluvia']}[h.cls]||[];h.bar=[0,1,2].map(i=>h.skills[old[i]]?old[i]:null);for(const it of [...Object.values(h.eq),...h.bag])if(it&&it.slot==='arma'&&!it.wt)it.wt=ow;delete h.cls}};
+ if(!h.bar){const ow=WCLS[h.cls]||'espada',old={guerrero:['torbellino','carga','grito'],arcanista:['fuego','hielo','meteoro'],cazador:['multi','trampa','lluvia']}[h.cls]||[];h.bar=[0,1,2].map(i=>h.skills[old[i]]?old[i]:null);for(const it of [...Object.values(h.eq),...h.bag])if(it&&it.slot==='arma'&&!it.wt)it.wt=ow;delete h.cls}
+ if(!h.look)h.look=Object.assign({},LOOK_DEF,{color:h.color||LOOK_DEF.color})};
 $('bBack').onclick=()=>{sfx('ui');state='title';show('title');setPv('title')};
 // creación
-const COLORS=['#c0392b','#2e6fd6','#2f9e5a','#8e44ad','#d4a017','#e8e8e8'];let cr={wt:'espada',color:COLORS[0],diff:'normal'};
+const COLORS=['#c0392b','#2e6fd6','#2f9e5a','#8e44ad','#d4a017','#e8e8e8'];let cr={wt:'espada',look:Object.assign({},LOOK_DEF),diff:'normal'};
 function renderCreate(){$('clsRow').innerHTML=Object.entries(WTY).map(([k,W])=>`<button class="cls ${cr.wt===k?'on':''}" data-c="${k}">${svg(k)}${W.n}</button>`).join('');
- $('clsDesc').textContent='No hay clases: solo eliges con qué arma empiezas. Puedes cambiar de arma cuando quieras, repartir tus atributos como prefieras y aprender cualquier habilidad (espada, magia o arco) para hacerte tu propia build.';
+ $('clsDesc').textContent='No hay clases: el arma solo es tu punto de partida. Puedes cambiarla cuando quieras, repartir tus atributos como prefieras y aprender cualquier habilidad para hacerte tu propia build.';
  $('clsStats').innerHTML=`<span>Vida <b>${HB.hp+HB.base.vit*10}</b></span><span>Energía <b>${HB.mp+HB.base.int*3}</b></span><span>Fue <b>${HB.base.fue}</b></span><span>Des <b>${HB.base.des}</b></span><span>Int <b>${HB.base.int}</b></span><span>Vit <b>${HB.base.vit}</b></span><span>1 punto de habilidad para empezar</span>`;
- $('swRow').innerHTML=COLORS.map(c=>`<button class="sw ${cr.color===c?'on':''}" data-col="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
+ $('lookEd').innerHTML=Object.entries(LOOK_OPT).map(([k,O])=>`<div><div class="lbl">${O.n}</div>`+(O.sw?`<div class="swrow">${O.sw.map(c=>`<button class="sw sm ${cr.look[k]===c?'on':''}" data-lk="${k}" data-v="${c}" style="background:${c}" aria-label="${O.n} ${c}"></button>`).join('')}</div>`
+  :`<div class="seg ${O.seg.length===2?'s2':O.seg.length===4?'s4':''}">${O.seg.map(([v,t])=>`<button data-lk="${k}" data-v="${v}" class="${cr.look[k]===v?'on':''}">${t}</button>`).join('')}</div>`)+'</div>').join('');
+ $('lookEd').querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{cr.look[b.dataset.lk]=b.dataset.v;sfx('ui');renderCreate();setPv('create')});
  $('diffSeg').innerHTML=Object.entries(DIFF).map(([k,D])=>`<button data-d="${k}" class="${cr.diff===k?'on':''}">${D.n}</button>`).join('');
  $('clsRow').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cr.wt=b.dataset.c;sfx('ui');renderCreate();setPv('create')});
- $('swRow').querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{cr.color=b.dataset.col;sfx('ui');renderCreate();setPv('create')});
  $('diffSeg').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{cr.diff=b.dataset.d;sfx('ui');renderCreate()})}
-$('bStart').onclick=()=>{initAudio();sfx('stairs');const name=($('nameIn').value.trim()||'Sin nombre').slice(0,16);newHero(name,cr.wt,cr.color,cr.diff,$('hcIn').checked);store.set(SAVEK,hero);startGame()};
+$('bRand').onclick=()=>{for(const [k,O] of Object.entries(LOOK_OPT))cr.look[k]=O.sw?pick(O.sw):pick(O.seg)[0];sfx('ui');renderCreate();setPv('create')};
+$('bStart').onclick=()=>{initAudio();sfx('stairs');const name=($('nameIn').value.trim()||'Sin nombre').slice(0,16);newHero(name,cr.wt,cr.look,cr.diff,$('hcIn').checked);store.set(SAVEK,hero);startGame()};
 
 // ================= ESCENA DE PRESENTACIÓN =================
 pvScene.add(new THREE.HemisphereLight(0x8a7bb0,0x1a1020,1.2));
@@ -1310,10 +1339,10 @@ const pvKey=new THREE.PointLight(0xc8b8ff,14,12,1.2);pvKey.position.set(0,3.5,5)
 const pvHeroes={};let pvMode='title',pvT=0;
 function setPv(mode){pvMode=mode;for(const k in pvHeroes){pvScene.remove(pvHeroes[k].root)}
  if(mode==='title'){[['guerrero','#c0392b',-1.7],['arcanista','#2e6fd6',0],['cazador','#2f9e5a',1.7]].forEach(([c,col,x])=>{const R=heroRig(c,new THREE.Color(col).getHex(),c==='guerrero'?0xffd84a:null);R.root.position.set(x,.42,x===0?-.3:0);R.root.rotation.y=-x*.25;pvScene.add(R.root);pvHeroes[c]=R})}
- else{const R=heroRig(WTY[cr.wt].look,new THREE.Color(cr.color).getHex(),null);R.root.position.set(0,.42,0);pvScene.add(R.root);pvHeroes.one=R}setPvOffset()}
-function setPvOffset(){const w=innerWidth,h=innerHeight;pvCam.clearViewOffset();if(pvMode==='create'){if(w>700)pvCam.setViewOffset(w,h,Math.min(215,w*.22),0,w,h);else pvCam.setViewOffset(w,h,0,h*.26,w,h)}else{if(h>w)pvCam.setViewOffset(w,h,0,h*.08,w,h)}pvCam.updateProjectionMatrix()}
+ else{const R=lookRig(cr.look,cr.wt,null);R.root.position.set(0,.42,0);pvScene.add(R.root);pvHeroes.one=R}setPvOffset()}
+function setPvOffset(){const w=innerWidth,h=innerHeight;pvCam.clearViewOffset();if(pvMode==='create'){if(w>700)pvCam.setViewOffset(w,h,Math.min(215,w*.22),0,w,h);else pvCam.setViewOffset(w,h,0,h*.17,w,h)}else{if(h>w)pvCam.setViewOffset(w,h,0,h*.08,w,h)}pvCam.updateProjectionMatrix()}
 function updPv(dt){pvT+=dt;const portrait=innerHeight>innerWidth;
- if(pvMode==='title'){pvCam.position.set(Math.sin(pvT*.15)*.6,2.3,portrait?11:7.8);pvCam.lookAt(0,1.3,0)}else{pvCam.position.set(0,1.7,portrait?6.2:4.8);pvCam.lookAt(0,1.1,0)}
+ if(pvMode==='title'){pvCam.position.set(Math.sin(pvT*.15)*.6,2.3,portrait?11:7.8);pvCam.lookAt(0,1.3,0)}else{pvCam.position.set(0,1.9,portrait?8.2:5.6);pvCam.lookAt(0,1.2,0)}
  for(const k in pvHeroes){const R=pvHeroes[k];animRig(R,dt,false,0);if(pvMode==='create')R.root.rotation.y+=dt*.6;}
  if(pvT%3.2<dt){const arr=Object.values(pvHeroes);const R=pick(arr);if(R&&!R.atk)R.atk={t:0,dur:.5,kind:pick(['chop','cast','bow'])}}
  const t=performance.now()/1000;pvL.forEach((l,i)=>l.intensity=26*(.85+Math.sin(t*13+i*5)*.08+Math.sin(t*7+i)*.07))}
