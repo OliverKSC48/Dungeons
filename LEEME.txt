@@ -35,5 +35,7 @@ Súbelo junto a los demás archivos y ábrelo en  https://TU-USUARIO.github.io/m
 Necesita internet para cargar el motor 3D (Three.js) la primera vez.
 - Clases: Guerrero, Arcanista y Cazador, cada una con 3 habilidades que se desbloquean al subir de nivel.
 - Botín con 5 rarezas, inventario, atributos, mercader, cofres, santuarios y un jefe cada 4 pisos.
+- Mundo abierto: empiezas en la Aldea de Albor (mercader y fuente que cura) rodeada de 5 zonas (Prados, Bosque, Tundra, Yermo y Tierras Corruptas), cada una más difícil. Hay campamentos de enemigos, cofres y santuarios.
+- En el mundo hay 4 entradas de mazmorra (4 pisos con jefe al final; El Abismo no tiene fin). Desde cualquier piso puedes volver a la superficie por el portal dorado.
 - Ordenador: haz clic en el juego para controlar la cámara con el ratón. WASD moverse, clic atacar, 1 2 3 habilidades, Espacio esquivar, Q poción, E usar, I inventario, M mapa.
 - Móvil: joystick a la izquierda, desliza en la mitad derecha para mirar y botones a la derecha (la puntería se ajusta sola).
