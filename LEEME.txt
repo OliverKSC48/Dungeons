@@ -27,3 +27,10 @@ ACTUALIZAR EL JUEGO MÁS ADELANTE
 AVISO SOBRE LAS PARTIDAS
 Las partidas se guardan en cada navegador o app por separado. Lo jugado en el enlace
 de Claude no pasa a la app instalada, y borrar los datos del navegador borra las partidas.
+
+NUEVO JUEGO: DOMINIO SOMBRÍO (carpeta dominio/)
+=============================================
+Dungeon crawler de acción en pixel art. Elige clase (Guerrero, Maga, Cazadora o Pícaro),
+personaliza a tu héroe y baja por mazmorras generadas al azar. El botín se genera según tu clase.
+Súbelo junto al resto (la carpeta "dominio" con su index.html). Se juega en:
+  https://TU-USUARIO.github.io/mazmorras/dominio/
