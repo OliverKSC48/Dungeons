@@ -33,7 +33,7 @@ NUEVO: ABISMO (dungeon crawler 3D)
 abismo.html es un juego aparte: un action RPG en 3D en primera persona con mazmorras generadas al azar.
 Súbelo junto a los demás archivos y ábrelo en  https://TU-USUARIO.github.io/mazmorras/abismo.html
 Necesita internet para cargar el motor 3D (Three.js) la primera vez.
-- Clases: Guerrero, Arcanista y Cazador, cada una con 3 habilidades que se desbloquean al subir de nivel.
+- Sin clases: solo eliges el arma con la que empiezas (espada, bastón o arco). El arma equipada decide tu ataque básico y qué atributo da daño (Fuerza, Intelecto o Destreza). Puedes aprender cualquiera de las 9 habilidades con tus puntos y ponerlas en las teclas 1, 2 y 3 (inventario > Habilidades).
 - Botín con 5 rarezas, inventario, atributos, mercader, cofres, santuarios y un jefe cada 4 pisos.
 - Mundo abierto: empiezas en la Aldea de Albor (mercader y fuente que cura) rodeada de 5 zonas (Prados, Bosque, Tundra, Yermo y Tierras Corruptas), cada una más difícil. Hay campamentos de enemigos, cofres y santuarios.
 - En el mundo hay 4 entradas de mazmorra (4 pisos con jefe al final; El Abismo no tiene fin). Desde cualquier piso puedes volver a la superficie por el portal dorado.
