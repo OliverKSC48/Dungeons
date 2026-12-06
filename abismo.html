@@ -171,7 +171,15 @@ input[type=text]:focus{outline:none;border-color:var(--gold)}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;font-size:15px}
 .opt .seg{width:200px;grid-template-columns:1fr 1fr}
 input[type=range]{width:200px;accent-color:#d9a95b;height:44px}
-#bigmap{background:#05030aee}
+#bigmap{background:#05030aee;flex-direction:column;gap:10px}
+#maplg{color:#f0e0c0;font:600 15px 'Alegreya Sans',sans-serif;text-align:center;max-width:90vw}#maplg b{color:#ffd070}
+#compass{position:absolute;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));width:min(440px,46vw);height:36px;overflow:hidden;background:linear-gradient(90deg,transparent,#000a 18%,#000a 82%,transparent);border-top:1px solid #d9a95b66;border-bottom:1px solid #d9a95b66;pointer-events:none}
+#compass:after{content:'';position:absolute;left:50%;top:0;height:6px;width:2px;margin-left:-1px;background:#ffd070}
+#compass span{position:absolute;top:50%;transform:translate(-50%,-50%);font:700 16px/1 'Cinzel',serif;color:#f0e0c0;text-shadow:0 1px 0 #000,0 0 4px #000;white-space:nowrap;text-align:center}
+#compass span.c{color:#d9a95b;font-size:14px}#compass span.q{color:#a8a8b8;font-size:14px}
+#compass small{display:block;font:700 9px/1.1 sans-serif;color:#e8e0d0;margin-top:1px}
+#lore{position:absolute;left:50%;bottom:130px;transform:translateX(-50%);width:min(560px,88vw);background:#140e1af0;border:1px solid var(--gold2);border-radius:10px;padding:14px 18px;color:#f0e6d6;font:400 17px/1.4 'Alegreya Sans',sans-serif;text-align:center;opacity:0;transition:opacity .6s;pointer-events:none;font-style:italic}
+#lore.on{opacity:1}#lore b{display:block;font:900 17px 'Cinzel',serif;font-style:normal;color:#7de0ff;margin-bottom:6px}
 #bigmap canvas{width:min(90vw,90vh);height:min(90vw,90vh);border:2px solid var(--gold2);border-radius:8px;background:#000}
 /* touch */
 #touch{position:fixed;inset:0;pointer-events:none}
@@ -244,6 +252,7 @@ input[type=range]{width:200px;accent-color:#d9a95b;height:44px}
       <button class="ib" id="ibPause" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
     </div>
   </div>
+  <div id="compass" class="hide"></div><div id="lore"></div>
   <div id="bossbox" class="hide"><div id="bossN"></div><div class="bar boss"><i id="bossF"></i></div></div>
   <div id="skillbar"></div>
   <div id="toasts"></div>
@@ -300,7 +309,7 @@ input[type=range]{width:200px;accent-color:#d9a95b;height:44px}
   <button class="btn" id="bMenu">Menú principal</button>
 </div></div>
 
-<div id="bigmap" class="ov hide"><canvas id="bigc" width="720" height="720"></canvas></div>
+<div id="bigmap" class="ov hide"><canvas id="bigc" width="720" height="720"></canvas><div id="maplg"></div></div>
 <div id="fade"></div>
 
 <script type="module">
@@ -607,7 +616,7 @@ const wIco=c=>c==='guerrero'?'espada':c==='arcanista'?'baston':'arco';
 
 // ================= HÉROE =================
 let hero=null,S={};const P={x:0,z:0,r:.42,face:0,R:null,cds:[0,0,0],cdk:{},atkCd:0,dodgeCd:0,potCd:0,invuln:0,roll:null,dash:null,spin:0,buff:{},faceT:0,regT:0,hurtT:0,dead:false};
-function newHero(name,wt,look,diff,hc){hero={v:3,name,color:look.color,look:Object.assign({},look),diff,hc,bar:[null,null,null],lvl:1,xp:0,pts:0,sp:0,attr:{fue:0,des:0,int:0,vit:0},skills:{},gold:30,pots:3,bag:[],eq:{},floor:1,best:1,kills:0,deaths:0,shop:null,shopF:0,zone:'mundo',dprog:{},cleared:{},wopen:[],seed:ri(1,1e9),wexp:null,wx:null,wz:null};
+function newHero(name,wt,look,diff,hc){hero={v:3,name,color:look.color,look:Object.assign({},look),diff,hc,bar:[null,null,null],lvl:1,xp:0,pts:0,sp:0,attr:{fue:0,des:0,int:0,vit:0},skills:{},gold:30,pots:3,bag:[],eq:{},floor:1,best:1,kills:0,deaths:0,shop:null,shopF:0,zone:'mundo',dprog:{},cleared:{},wopen:[],wd:[],wdone:[],wrev:[],seed:ri(1,1e9),wexp:null,wx:null,wz:null};
  hero.sp=1;const w=genItem(1,0,'arma',0,wt);hero.eq.arma=w;recalc();P.hp=S.maxHp;P.mp=S.maxMp}
 function xpNeed(l){return Math.floor(40*Math.pow(l,1.55))}
 function recalc(){const C=HB,W=WTY[WT()],a={};for(const k in C.base)a[k]=C.base[k]+hero.attr[k];let dmgW=0,armor=0,hp=0,mp=0,crit=0,vel=0,ls=0,reg=0,dmgp=0;
@@ -889,8 +898,18 @@ const BIO=[
  {n:'Tundra Helada',g:0xc8d4e0,leaf:0x2a5a46,rock:0xa8b8c8,lo:5,hi:8,pool:['lobo','esqueleto','arquero','murcielago'],wolf:0xdde4ee,mc:'#a8b8c8',mo:'#5a6a7a',tree:.16},
  {n:'Yermo Carmesí',g:0xa86a44,leaf:0x6a5a2a,rock:0x8a4a3a,lo:9,hi:12,pool:['bandido','furtivo','cultista','bruto','lobo'],wolf:0x6a4a3a,mc:'#8a5a3a',mo:'#4a2a1a',tree:.1},
  {n:'Tierras Corruptas',g:0x5a4a6a,leaf:0x4a2a5a,rock:0x4a3a5a,lo:13,hi:16,pool:['cultista','bruto','arquero','murcielago','lobo'],wolf:0x2a2236,mc:'#4a3a5a',mo:'#22182e',tree:.12}];
+const POIT={atalaya:{n:'Atalaya',g:'♜',c:'#ffd070'},ruina:{n:'Ruinas',g:'◈',c:'#7de0ff'},guarida:{n:'Guarida',g:'☠',c:'#ff7a5a'},tesoro:{n:'Tesoro',g:'✕',c:'#ff6a4a'},cumbre:{n:'Reliquia',g:'✦',c:'#ffe080'}};
+const BIODE=['de los Prados','del Bosque Umbrío','de la Tundra Helada','del Yermo Carmesí','de las Tierras Corruptas'];
+const GUARD=[null,{t:'lobo',n:'Colmillo Gris, el Alfa',wolf:0xb8b8c0,min:'lobo'},{t:'bruto',n:'Escarcha, el Centinela Helado',min:'esqueleto'},{t:'bandido',n:'Garra Roja, señor de los bandidos',min:'furtivo'},{t:'cultista',n:'El Profeta sin Rostro',min:'cultista'}];
+const RUIN_N=['Ruinas de Velmor','Templo Caído','Círculo de Piedras','Ruinas del Vigía','Altar Olvidado','Patio de los Reyes'];
+const LORE=['Antes de la aldea hubo un reino. Sus reyes cavaron tan hondo buscando oro que despertaron lo que dormía bajo la tierra: el Abismo.',
+ 'Los vigías levantaron una atalaya en cada región. Desde lo alto, decían, se ve todo lo que la niebla esconde.',
+ 'Seis estrellas cayeron la noche en que se abrió el Abismo. Los sabios las escondieron en las cumbres más altas, donde la luz del cielo las encuentra.',
+ 'Las grietas del vacío se abren sin aviso. Lo que sale de ellas no es de este mundo, pero lo que dejan al cerrarse vale una fortuna.',
+ 'Cuatro guardianes reinan fuera de las mazmorras: un lobo alfa, un centinela de hielo, un señor de bandidos y un profeta sin rostro. Todos guardan un tesoro.',
+ 'Quien reúna las seis reliquias de estrella recibirá un arma digna de los antiguos reyes.'];
 const DUNG=[{n:'Criptas Olvidadas',f0:1,ang:-2.35,dist:30},{n:'Cavernas de Cristal',f0:5,ang:-.75,dist:42},{n:'Santuario Profano',f0:9,ang:.8,dist:46},{n:'El Abismo',f0:13,ang:2.35,dist:52,endless:true}];
-let wbio=null,wroad=null,wlv=null,wkind=null,wsites=[],camps=[],VC={x:0,z:0},curBio=-1,bioT=0,autoT=0;
+let wbio=null,wroad=null,wlv=null,wkind=null,wsites=[],camps=[],pois=[],EV=null,evT=60,curGuard=null,poiT=0,cmpT=0,VC={x:0,z:0},curBio=-1,bioT=0,autoT=0;
 const curDungeon=()=>Math.min(3,Math.floor((hero.floor-1)/4));
 const dungeonDone=()=>!WORLD&&bossFloor&&!DUNG[curDungeon()].endless;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -919,6 +938,13 @@ function genWorld(){setSize(128);const N=MW,c=N/2;seeded(hero.seed,()=>{
   wkind[k]=b<=1?(r<.15?3:1):b===2?(r<.7?2:3):b===3?(r<.5?3:4):(r<.4?4:r<.7?5:3)}
  const clear=(cx,cy,r)=>{for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){if(x<2||y<2||x>N-3||y>N-3)continue;if(Math.hypot(x-cx,y-cy)<=r){grid[gi(x,y)]=1;wkind[gi(x,y)]=0}}};
  clear(c,c,11);for(const s of wsites)clear(s.tx,s.ty,5);for(const k of camps)clear(k.tx,k.ty,k.r);
+ // lugares de interés: atalayas, guaridas, ruinas y tesoros escondidos (semilla propia para no cambiar el resto del mundo)
+ pois=[];seeded(hero.seed+99,()=>{const lake=(x,y,r)=>{for(let j=y-r-1;j<=y+r+1;j++)for(let i=x-r-1;i<=x+r+1;i++)if(grid[gi(i,j)]===4)return true;return false};
+  const ok=(x,y,m)=>Math.hypot(x-c,y-c)>=18&&Math.hypot(x-c,y-c)<=52&&!wsites.some(s=>Math.hypot(s.tx-x,s.ty-y)<10)&&!camps.some(k=>Math.hypot(k.tx-x,k.ty-y)<k.r+6)&&!pois.some(p=>Math.hypot(p.tx-x,p.ty-y)<m);
+  const place=(type,r,b,i,m=12)=>{for(let t=0;t<800;t++){const x=ri(8,N-9),y=ri(8,N-9),k=gi(x,y);if(grid[k]===2||grid[k]===4)continue;if(b!=null&&wbio[k]!==b)continue;if(!ok(x,y,m)||lake(x,y,Math.ceil(r)))continue;
+   clear(x,y,r);pois.push({id:type+i,type,tx:x,ty:y,r,b:wbio[k],lv:wlv[k]});return}};
+  for(let b=1;b<=4;b++){place('guarida',4,b,b,14);place('atalaya',2.5,b,b)}
+  for(let i=0;i<6;i++)place('ruina',3,null,i);for(let i=0;i<8;i++)place('tesoro',1.2,null,i,8)});
  // caminos del pueblo a cada mazmorra
  wsites.forEach((s,i)=>{let px=c,py=c;for(let it=0;it<500;it++){const dd=Math.hypot(s.tx-px,s.ty-py);if(dd<1.5)break;const a=Math.atan2(s.ty-py,s.tx-px)+(dd>6?(nz(px*.08+i*17,py*.08)-.5)*1.6:0);px+=Math.cos(a)*.7;py+=Math.sin(a)*.7;
   for(let oy=0;oy<2;oy++)for(let ox=0;ox<2;ox++){const X=Math.round(px)+ox,Y=Math.round(py)+oy,k=gi(X,Y);if(wkind[k]===6&&(X<3||Y<3||X>N-4||Y>N-4))continue;grid[k]=1;wkind[k]=0;wroad[k]=1}}});
@@ -931,14 +957,19 @@ function genWorld(){setSize(128);const N=MW,c=N/2;seeded(hero.seed,()=>{
  // conectividad: lo que no se alcanza desde el pueblo se rellena con roca
  for(const s of wsites){const c2=Math.cos(s.ry),s2=Math.sin(s.ry),W2=(lx,lz,hx,hz,h)=>obbs.push({x:s.x+lx*c2+lz*s2,z:s.z-lx*s2+lz*c2,hx,hz,h,ry:s.ry});W2(0,-.8,3.05,2.15,5.4);W2(-2.2,1.7,.4,.4,5.4);W2(2.2,1.7,.4,.4,5.4)}
  bfs(c,c,9000);for(let k=0;k<N*N;k++)if((grid[k]===1||grid[k]===5)&&flow[k]>=9999&&wkind[k]!==8){grid[k]=2;if(!wkind[k])wkind[k]=3}
+ pois=pois.filter(p=>flow[gi(p.tx,p.ty)]<9999);
  // relieve: colinas suaves que crecen lejos del pueblo, montañas en el borde, zonas llanas y lagos hundidos
  const W=N+1,H=hm=new Float32Array(W*W),nA=mkNoise(hero.seed%4441+5),nB=mkNoise(hero.seed%3331+9),nC=mkNoise(hero.seed%2221+13),isK=(x,y,kd)=>x<0||y<0||x>=N||y>=N?kd===6:wkind[gi(x,y)]===kd;
  for(let j=0;j<W;j++)for(let i=0;i<W;i++){const d=Math.hypot(i-c,j-c),amp=1.2+clamp((d-12)/40,0,1)*3.6;let h=amp*(nA(i*.045,j*.045)-.5)*2.6+amp*.25*(nB(i*.11,j*.11)-.5)*2;
   if(isK(i-1,j-1,6)&&isK(i,j-1,6)&&isK(i-1,j,6)&&isK(i,j,6))h+=4+nC(i*.18,j*.18)*12;H[i+W*j]=h}
  const raw=H.slice(),flat=(cx,cy,r0,r1)=>{const lv=raw[Math.round(cx)+W*Math.round(cy)];for(let j=Math.max(0,Math.floor(cy-r1));j<=Math.min(N,cy+r1);j++)for(let i=Math.max(0,Math.floor(cx-r1));i<=Math.min(N,cx+r1);i++){const d=Math.hypot(i-cx,j-cy);if(d>=r1)continue;const t=d<=r0?0:(d-r0)/(r1-r0),k=t*t*(3-2*t);H[i+W*j]=lerp(lv,H[i+W*j],k)}};
- flat(c,c,12,18);for(const s of wsites)flat(s.tx+.5,s.ty+.5,6,10);for(const k of camps)flat(k.tx+.5,k.ty+.5,k.r+.5,k.r+4);
+ flat(c,c,12,18);for(const s of wsites)flat(s.tx+.5,s.ty+.5,6,10);for(const k of camps)flat(k.tx+.5,k.ty+.5,k.r+.5,k.r+4);for(const p of pois)flat(p.tx+.5,p.ty+.5,p.r+.5,p.r+4);
  for(let l=1;l<=3;l++){let sum=0,n=0;for(let k=0;k<N*N;k++)if(wlake[k]===l&&grid[k]===4){const x=k%N,y=(k/N)|0;sum+=H[x+W*y];n++}if(!n)continue;const lv=sum/n-.2;lakeLv[l]=lv;
   for(let k=0;k<N*N;k++)if(wlake[k]===l&&grid[k]===4){const x=k%N,y=(k/N)|0;for(const [i,j] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]])H[i+W*j]=Math.min(H[i+W*j],lv-.7)}}
+ // reliquias de estrella en las cumbres más altas que se pueden alcanzar
+ seeded(hero.seed+123,()=>{const cand=[];for(let y=6;y<N-6;y++)for(let x=6;x<N-6;x++){const k=gi(x,y);if(grid[k]!==1||wroad[k]||flow[k]>=9999||wbio[k]===0)continue;cand.push([(H[x+W*y]+H[x+1+W*y]+H[x+W*(y+1)]+H[x+1+W*(y+1)])/4,x,y,k])}
+  cand.sort((a,b)=>b[0]-a[0]);let n=0;for(const [h,x,y,k] of cand){if(n>=6)break;if(pois.some(p=>Math.hypot(p.tx-x,p.ty-y)<(p.type==='cumbre'?18:8))||wsites.some(s=>Math.hypot(s.tx-x,s.ty-y)<8)||camps.some(q=>Math.hypot(q.tx-x,q.ty-y)<8))continue;
+   clear(x,y,1.2);pois.push({id:'cumbre'+n,type:'cumbre',tx:x,ty:y,r:1,b:wbio[k],lv:wlv[k]});n++}});
  wsites.lakeLv=lakeLv;wsites.wlake=wlake;
 })}
 
@@ -975,11 +1006,41 @@ function buildWorld(){seeded(hero.seed+7,()=>{
   const gm=new THREE.Mesh(geo,own(new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,map:gt,flatShading:true})));gm.userData.ownGeo=1;gm.receiveShadow=true;floorGroup.add(gm)}
  for(const k in bat){const B=bat[k],m=new THREE.InstancedMesh(B.geo,B.mat,B.l.length);B.l.forEach((r,i)=>{ob.position.set(r[0],r[1],r[2]);ob.rotation.set(0,r[6],0);ob.scale.set(r[3],r[4],r[5]);ob.updateMatrix();m.setMatrixAt(i,ob.matrix);_c.set(r[7]);m.setColorAt(i,_c)});
   m.instanceMatrix.needsUpdate=true;if(k!=='water'&&k!=='flower'&&k!=='tuft'){m.castShadow=true;m.receiveShadow=true}floorGroup.add(m)}
- buildVillage();for(const s of wsites)buildSite(s);floorGroup.children.forEach(c=>{if(!c.isInstancedMesh&&c!==floorGroup.children[0])castAll(c)});
+ buildVillage();for(const s of wsites)buildSite(s);for(const p of pois)buildPoi(p);floorGroup.children.forEach(c=>{if(!c.isInstancedMesh&&c!==floorGroup.children[0])castAll(c)});
  for(const k of camps){const x=tc(k.tx),z=tc(k.ty),b=wbio[gi(k.tx,k.ty)];
   if(k.tent&&(b===1||b===3||b===0)){const g=grp(floorGroup,x+2,0,z-1.5);g.rotation.y=rand(0,TAU);add(g,GEO.cone4,M(b===3?0x8a5a3a:0x6a7a4a),1.6,1.8,1.6,0,.9,0).rotation.y=Math.PI/4;add(g,BOX,M(0x2a1a10),.6,1,.05,0,.5,1.1);props.push({kind:'deco',x:x+2,z:z-1.5,r:1.2});campfire(x-.5,z+.5)}
   else{for(let i=0;i<4;i++){const a=i/4*TAU+rand(-.3,.3);const st=add(floorGroup,BOX,M(BIO[b].rock),.6,rand(1.4,2.4),.5,x+Math.cos(a)*k.r*1.6,.8,z+Math.sin(a)*k.r*1.6);st.rotation.y=rand(0,3)}const g=grp(floorGroup,x,0,z);add(g,BOX,M(0xd8d0b8),.6,.08,.08,0,.05,0);add(g,BOX,M(0xe8e0c8),.22,.2,.22,.2,.1,.1)}}
 })}
+function poiName(p){return p.type==='atalaya'?'Atalaya '+BIODE[p.b]:p.type==='guarida'?'Guarida de '+GUARD[p.b].n.split(',')[0]:p.type==='ruina'?RUIN_N[+p.id.slice(5)%RUIN_N.length]:p.type==='tesoro'?'Tesoro escondido':'Cumbre de la estrella'}
+const beamMat=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide});
+function buildPoi(p){const x=tc(p.tx),z=tc(p.ty),B=BIO[p.b],done=hero.wdone.includes(p.id),k=gi(p.tx,p.ty),stone=MT(0xb8b0a0,'wall');p.x=x;p.z=z;p.name=poiName(p);
+ if(p.type==='atalaya'){const ry=Math.atan2(VC.x-x,VC.z-z),g=grp(floorGroup,x,0,z),sm=MT(new THREE.Color(B.rock).lerp(new THREE.Color(0xb8b0a0),.5).getHex(),'wall'),wd=M(0x5a3a22);g.rotation.y=ry;
+  add(g,GEO.cyl8,sm,1.6,.7,1.6,0,.2,0);add(g,GEO.tr,sm,1.4,7.4,1.4,0,4,0);add(g,GEO.cyl8,sm,1.5,.4,1.5,0,7.8,0);
+  for(let i=0;i<8;i++){const a=i/8*TAU;add(g,BOX,sm,.38,.5,.38,Math.cos(a)*1.3,8.2,Math.sin(a)*1.3).rotation.y=-a}
+  for(const [px,pz] of [[-1,-1],[1,-1],[-1,1],[1,1]])add(g,BOX,wd,.12,2.5,.12,px*.95,9.2,pz*.95);add(g,GEO.cone4,M(0x7a3a2a),1.9,1.3,1.9,0,11.1,0).rotation.y=Math.PI/4;
+  add(g,BOX,wd,.08,2,.08,0,12.5,0);add(g,BOX,M(BIO[p.b].leaf===0x4a2a5a?0x8a40c0:0xc03a2a),.7,.42,.04,.36,13.1,0);
+  add(g,BOX,M(0x2a1a10),.8,1.5,.1,0,.95,1.22);add(g,BOX,M(0x8a6a3a),.95,.12,.14,0,1.75,1.22);for(const [wy,wa] of [[3.4,0],[5.2,2.2],[5.6,-2.2]])add(g,BOX,M(0x14101a),.16,.6,.12,Math.sin(wa)*1.18,wy,Math.cos(wa)*1.18).rotation.y=wa;
+  grid[k]=5;setOb(k,x,z,1.4,10.5);p.ls={x,y:8.6,z,c:0xffc060,i:done?14:0,fl:1};lsrc.push(p.ls);if(done)add(g,GEO.cone6,G(0xffa040,3),.25,.6,.25,0,8.4,0);
+  props.push({kind:'poi',p,x:x+Math.sin(ry)*1.95,z:z+Math.cos(ry)*1.95,r:0})}
+ else if(p.type==='ruina'){const g=grp(floorGroup,x,0,z);
+  for(let i=0;i<9;i++){add(g,BOX,stone,rand(.9,1.6),.14,rand(.9,1.6),rand(-2.6,2.6),.04,rand(-2.6,2.6)).rotation.y=rand(0,3)}
+  for(let i=0;i<7;i++){const a=i/7*TAU+rand(-.15,.15),cx=Math.cos(a)*4.2,cz=Math.sin(a)*4.2;if(i===2||i===5){const c=add(g,GEO.cyl8,stone,.36,2.6,.36,cx,.36,cz);c.rotation.set(0,a,Math.PI/2);continue}
+   const h=rand(.7,3.3);add(g,GEO.cyl8,stone,.4,h,.4,cx,h/2,cz);if(h>2.4)add(g,BOX,stone,.95,.25,.95,cx,h+.12,cz);add(g,BOX,stone,.9,.25,.9,cx,.12,cz);
+   const tx=toT(x+cx),tz=toT(z+cz),kk=gi(tx,tz);if(grid[kk]===1&&kk!==k){grid[kk]=5;setOb(kk,x+cx,z+cz,.42,h)}}
+  add(g,BOX,MT(0x6a6a74,'wall'),1,1.9,.38,0,.95,0);add(g,BOX,MT(0x6a6a74,'wall'),1.15,.25,.5,0,.1,0);const rm=done?M(0x3a4a5a):G(0x60d0ff,2.2);
+  p.rune=[add(g,BOX,rm,.12,.7,.03,0,1.2,.2),add(g,BOX,rm,.45,.1,.03,0,1.35,.2),add(g,BOX,rm,.1,.1,.03,-.22,.85,.2),add(g,BOX,rm,.1,.1,.03,.22,.85,.2)];
+  grid[k]=5;setOb(k,x,z,.6,1.9);p.ls={x,y:1.4,z,c:0x60d0ff,i:done?0:10,fl:0};lsrc.push(p.ls);props.push({kind:'poi',p,x,z:z+.2,r:0})}
+ else if(p.type==='guarida'){const g=grp(floorGroup,x,0,z),G2=GUARD[p.b],bone=M(0xe8e0c8),wd=M(0x4a3020);
+  for(let i=0;i<12;i++){const a=i/12*TAU;if(i%4===1)continue;const st=add(g,GEO.cone4,wd,.2,1.8,.2,Math.cos(a)*5.6,.8,Math.sin(a)*5.6);st.rotation.set(Math.sin(a)*.35,0,-Math.cos(a)*.35)}
+  for(let i=0;i<6;i++){const bx=rand(-4,4),bz=rand(-4,4);add(g,BOX,bone,.5,.07,.07,bx,.05,bz).rotation.y=rand(0,3);add(g,BOX,bone,.16,.14,.16,bx+.2,.08,bz+.1)}
+  const tt=grp(g,0,0,-3.4);add(tt,BOX,wd,.3,3.4,.3,0,1.7,0);add(tt,BOX,wd,1.6,.16,.16,0,2.7,0);add(tt,BOX,bone,.36,.34,.36,0,3.5,0);add(tt,BOX,G(0xff4020,2),.08,.06,.02,-.08,3.52,.185);add(tt,BOX,G(0xff4020,2),.08,.06,.02,.08,3.52,.185);
+  add(tt,BOX,M(p.b===4?0x5a2a7a:p.b===2?0x3a5a8a:0x8a2a20),.9,1.4,.04,0,1.9,.18);
+  campfire(x+2.2,z+1.6);if(done&&!hero.wopen.includes(p.id+'c')){makeChest(x,z,true);const ch=props[props.length-1];ch.wid=p.id+'c';ch.lv=p.lv+2}}
+ else if(p.type==='tesoro'){const g=grp(floorGroup,x,0,z);p.mound=add(g,GEO.dod,M(0x6a4a2a),.8,.28,.8,0,.05,0);const x1=add(g,BOX,M(0x8a2a20),.9,.05,.14,0,.36,0),x2=add(g,BOX,M(0x8a2a20),.9,.05,.14,0,.36,0);x1.rotation.y=.8;x2.rotation.y=-.8;p.xm=[x1,x2];
+  p.hole=add(g,GEO.disc,M(0x1a120a),.75,.75,1,0,.04,0);p.hole.rotation.x=-Math.PI/2;p.hole.visible=done;p.mound.visible=x1.visible=x2.visible=!done;props.push({kind:'poi',p,x,z,r:0})}
+ else if(p.type==='cumbre'){const g=grp(floorGroup,x,0,z),rk=M(B.rock);let y=0;for(const [sx,sy] of [[1.1,.5],[.85,.45],[.6,.4],[.4,.32]]){add(g,GEO.dod,rk,sx,sy,sx,rand(-.08,.08),y+sy*.5,rand(-.08,.08)).rotation.y=rand(0,3);y+=sy*.75}
+  p.relic=add(g,GEO.oct,G(0xffe080,2.6),.3,.55,.3,0,2.3,0);p.beam=add(g,GEO.cyl8,beamMat(0xffd070),.32,70,.32,0,35,0);p.relic.visible=p.beam.visible=!done;
+  grid[k]=5;setOb(k,x,z,.7,1.5);p.ls={x,y:2.3,z,c:0xffd070,i:done?0:12,fl:0};lsrc.push(p.ls);props.push({kind:'poi',p,x,z,r:0})}}
 function campfire(x,z){const g=grp(floorGroup,x,0,z);for(let i=0;i<3;i++){add(g,BOX,M(0x5a3a22),.9,.14,.14,0,.1,0).rotation.y=i/3*Math.PI}for(let i=0;i<6;i++){const a=i/6*TAU;add(g,GEO.dod,M(0x6a6a6a),.16,.12,.16,Math.cos(a)*.55,.08,Math.sin(a)*.55)}
  const f1=add(g,GEO.cone6,G(0xff8a3d,3),.3,.7,.3,0,.45,0),f2=add(g,GEO.cone6,G(0xfff0b0,3),.15,.4,.15,0,.35,0);flames.push(f1,f2);lsrc.push({x,y:1.2,z,c:0xff9a4a,i:16,fl:1});props.push({kind:'deco',x,z,r:.6})}
 function makeMerchant(x,z,ry){const R=humanoid({skin:0xd9a07a,torso:0x5a3a6a,robe:true,head:'hood',hood:0x3a2a4a,weapon:'baston',wglow:0xffc060,trim:0xd9a95b});R.root.position.set(x,GY(x,z),z);R.root.rotation.y=ry;floorGroup.add(R.root);
@@ -1017,11 +1078,82 @@ function populateWorld(){const c=MW/2;// enemigos no aparecen dentro de rocas gr
   for(let i=0;i<n;i++){const a=rand(0,TAU),r=rand(.4,k.r-.6)*TILE,x=tc(k.tx)+Math.cos(a)*r,z=tc(k.ty)+Math.sin(a)*r;if(!freeAt(x,z))continue;spawnEnemy(pick(B.pool),x,z,{lv,elite:Math.random()<.08,wolf:B.wolf})}
   if(k.chest&&!hero.wopen.includes(k.id)){makeChest(tc(k.tx)+1,tc(k.ty)+1,lv>8&&Math.random()<.3);const ch=props[props.length-1];ch.wid=k.id;ch.lv=lv}}
  for(let t=0,n=0;t<400&&n<55;t++){const x=ri(4,MW-5),y=ri(4,MH-5),k=gi(x,y);if(grid[k]!==1||Math.hypot(x-c,y-c)<17||!freeAt(tc(x),tc(y)))continue;const B=BIO[wbio[k]];spawnEnemy(pick(B.pool.slice(0,2)),tc(x),tc(y),{lv:wlv[k],wolf:B.wolf});n++}
+ for(const p of pois){if(p.type!=='guarida'||hero.wdone.includes(p.id))continue;const G2=GUARD[p.b],B=BIO[p.b];
+  const e=spawnEnemy(G2.t,p.x,p.z+1,{lv:p.lv+2,elite:true,wolf:G2.wolf});e.guard=p;e.gname=G2.n;e.maxHp=e.hp=Math.round(e.maxHp*2.6);e.dmg*=1.15;e.R.root.scale.setScalar(1.55);
+  for(const k of ['hr','hy0','hy1','head','hbH'])e[k]*=1.3;e.r*=1.2;
+  for(let i=0;i<2;i++){const x=p.x+(i?2.4:-2.4),z=p.z+2;if(freeAt(x,z))spawnEnemy(G2.min,x,z,{lv:p.lv,wolf:B.wolf})}}
  for(let t=0,n=0;t<300&&n<6;t++){const x=ri(4,MW-5),y=ri(4,MH-5);if(grid[gi(x,y)]!==1||Math.hypot(x-c,y-c)<18||wroad[gi(x,y)])continue;makeShrine(tc(x),tc(y),pick(Object.keys(SHRINES)));n++}}
-function updWorld(dt){const k=gi(clamp(toT(P.x),0,MW-1),clamp(toT(P.z),0,MH-1));AREA_LV=wlv[k]||1;const b=wbio[k];
+function updWorld(dt){updPois(dt);updEvent(dt);updCompass(dt);const k=gi(clamp(toT(P.x),0,MW-1),clamp(toT(P.z),0,MH-1));AREA_LV=wlv[k]||1;const b=wbio[k];
  if(b!==curBio){bioT+=dt;if(bioT>.7||curBio<0){curBio=b;bioT=0;const B=BIO[b];banner(B.n,b===0?'Aldea de Albor y alrededores · Nivel 1–2':'Nivel recomendado '+B.lo+'–'+B.hi)}}else bioT=0;
  autoT-=dt;if(autoT<=0){autoT=20;save()}}
-function enterWorld(fromD){state='trans';fade.style.opacity=1;setTimeout(()=>{clearFloor();hero.zone='mundo';genWorld();buildWorld();decExp(hero.wexp);
+const relics=()=>hero.wdone.filter(i=>i.startsWith('cumbre')).length,NREL=()=>pois.filter(q=>q.type==='cumbre').length;
+let loreT=0;function showLore(t,txt){const l=$('lore');l.innerHTML='<b>'+esc(t)+'</b>«'+esc(txt)+'»';l.classList.add('on');clearTimeout(loreT);loreT=setTimeout(()=>l.classList.remove('on'),9000)}
+function discover(p,silent){if(hero.wd.includes(p.id))return;hero.wd.push(p.id);if(silent)return;
+ if(p.type==='tesoro'){toast('Algo brilla entre la hierba…','#ffd070');return}
+ if(p.type==='guarida'){banner(p.name,'Aquí reina un guardián: '+GUARD[p.b].n);sfx('roar')}else{banner('Lugar descubierto',p.name);sfx('shrine')}gainXp(Math.round(6*(p.lv||1)+4))}
+function usePoi(p){if(hero.wdone.includes(p.id))return;hero.wdone.push(p.id);discover(p,true);const lv=p.lv||AREA_LV;
+ if(p.type==='atalaya'){sfx('stairs');P.vista={t:0,x:p.x,z:p.z,y:GY(p.x,p.z)+9.65};P.invuln=6;p.ls.i=14;const r=26;for(let y=p.ty-r;y<=p.ty+r;y++)for(let x=p.tx-r;x<=p.tx+r;x++)if(x>=0&&y>=0&&x<MW&&y<MH&&(x-p.tx)**2+(y-p.ty)**2<=r*r)explored[gi(x,y)]=1;
+  let n=0;for(const q of pois)if(q!==p&&q.type!=='tesoro'&&Math.hypot(q.tx-p.tx,q.ty-p.ty)<36&&!hero.wd.includes(q.id)&&!hero.wrev.includes(q.id)){hero.wrev.push(q.id);n++}
+  later(1.3,()=>banner(p.name,'Desde lo alto ves toda la zona'+(n?' · '+n+(n>1?' lugares nuevos':' lugar nuevo')+' en el mapa':'')));gainXp(Math.round(20*lv))}
+ else if(p.type==='ruina'){sfx('shrine');for(const m of p.rune)m.material=M(0x3a4a5a);p.ls.i=0;showLore(p.name,LORE[+p.id.slice(5)%LORE.length]);gainXp(Math.round(15*lv));emit(p.x,1.2,p.z,24,0x60d0ff,{spd:2,life:1,up:3});
+  const tr=pois.filter(q=>q.type==='tesoro'&&!hero.wdone.includes(q.id)&&!hero.wrev.includes(q.id)).sort((a,b)=>Math.hypot(a.tx-p.tx,a.ty-p.ty)-Math.hypot(b.tx-p.tx,b.ty-p.ty))[0];
+  if(tr){hero.wrev.push(tr.id);later(2.5,()=>toast('Las runas señalan un tesoro escondido: lo tienes marcado con ✕ en el mapa y la brújula','#ff9a7a'))}}
+ else if(p.type==='tesoro'){sfx('open');p.mound.visible=false;for(const m of p.xm)m.visible=false;p.hole.visible=true;dropGold(p.x,p.z,ri(20,34)+lv*8);later(.25,()=>dropItem(p.x,p.z,genItem(lv+1,1,null,1)));if(Math.random()<.5)dropPot(p.x,p.z);
+  emit(p.x,.3,p.z,26,0x8a6a3a,{spd:4,life:.8,up:5,glow:1});toast('¡Tesoro desenterrado!','#ffd070')}
+ else if(p.type==='cumbre'){sfx('lvl');p.relic.visible=p.beam.visible=false;p.ls.i=0;hero.pts+=2;updDots();const n=relics();shock(p.x,p.z,4,0xffe080);emit(p.x,2,p.z,40,0xffe080,{spd:3,life:1,up:4});
+  banner('Reliquia de estrella '+n+' / '+NREL(),'+2 puntos de atributo (inventario > Atributos)');
+  if(n>=NREL())later(3.2,()=>{banner('¡Todas las reliquias brillan juntas!','Un arma legendaria aparece a tus pies');sfx('legend');dropItem(P.x,P.z,genItem(hero.lvl+2,3,'arma',4,WT()))})}
+ save()}
+function guardDown(e){const p=e.guard;if(!hero.wdone.includes(p.id))hero.wdone.push(p.id);curGuard=null;$('bossbox').classList.add('hide');sfx('lvl');shake(.5);
+ banner('¡'+e.gname.split(',')[0]+' ha caído!','Guardián derrotado · su cofre te espera');makeChest(p.x,p.z,true);const ch=props[props.length-1];ch.wid=p.id+'c';ch.lv=p.lv+2;
+ dropItem(e.x,e.z,genItem(p.lv+2,2,null,2));gainXp(Math.round(40*p.lv));save()}
+// eventos: estrellas fugaces y grietas del vacío
+function evSpot(){for(let t=0;t<80;t++){const a=rand(0,TAU),r=rand(20,36),x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r,tx=toT(x),tz=toT(z);
+ if(tx<3||tz<3||tx>MW-4||tz>MH-4)continue;const k=gi(tx,tz);if(grid[k]!==1||flow[k]>=9999||Math.hypot(x-VC.x,z-VC.z)<30||blockAt(x,z,GY(x,z)+.5))continue;return [tc(tx),tc(tz)]}return null}
+function startEvent(type){const sp=evSpot();if(!sp)return;const [x,z]=sp,lv=lvAt(x,z),g=grp(floorGroup,x,0,z),E={type,x,z,lv,t:0,g};
+ if(type==='estrella'){E.fall=0;g.visible=false;add(g,GEO.disc,M(0x2a1a14),1.4,1.4,1,0,.05,0).rotation.x=-Math.PI/2;for(let i=0;i<7;i++){const a=i/7*TAU;add(g,GEO.dod,M(0x4a3a34),.4,.3,.4,Math.cos(a)*1.4,.1,Math.sin(a)*1.4)}
+  E.star=add(g,GEO.oct,G(0xffe6a0,2.8),.35,.6,.35,0,.8,0);E.beam=add(g,GEO.cyl8,beamMat(0xffc060),.35,70,.35,0,35,0);E.ls={x,y:1.2,z,c:0xffd080,i:0,fl:0};lsrc.push(E.ls);
+  E.met=add(floorGroup,GEO.oct,G(0xffe0a0,3),.7,1,.7);E.met.position.set(x+30,80,z-24);E.prop={kind:'evento',x,z,r:0,used:false,E};props.push(E.prop);
+  banner('¡Una estrella ha caído!','Sigue su luz antes de que se apague (★ en la brújula)')}
+ else{E.wave=0;E.left=0;const pm=grp(g,0,0,0);E.pm=pm;E.ring=add(pm,GEO.ring,addMat(0xb040ff,2,.9),1.5,2.1,1,0,2.2,0);E.core=add(pm,GEO.disc,M(0x0a0012,{emissive:0x2a0a4a}),1.25,1.8,1,0,2.2,-.02);
+  for(let i=0;i<5;i++)add(g,GEO.oct,G(0x9a40ff,1.6),.2,.4,.2,Math.cos(i*1.3)*2.4,.3,Math.sin(i*1.3)*2.4).rotation.z=rand(-.5,.5);E.ls={x,y:2,z,c:0xb050ff,i:22,fl:1};lsrc.push(E.ls);
+  banner('Se ha abierto una grieta del vacío','Ciérrala y obtén su tesoro (◉ en la brújula)');sfx('roar')}
+ EV=E}
+function endEvent(msg){const E=EV;if(!E)return;if(msg)toast(msg,'#b8b0c8');floorGroup.remove(E.g);if(E.met)floorGroup.remove(E.met);E.ls.i=0;if(E.prop){const i=props.indexOf(E.prop);if(i>=0)props.splice(i,1)}EV=null;evT=rand(80,130)}
+function takeStar(t){const E=t.E;t.used=true;sfx('legend');shock(E.x,E.z,3,0xffd070);emit(E.x,1,E.z,40,0xffe6a0,{spd:3,life:1,up:4});dropItem(E.x,E.z,genItem(E.lv+2,2,null,2));dropGold(E.x,E.z,30+E.lv*6);gainXp(Math.round(15*E.lv));
+ banner('Fragmento de estrella','Su luz se convierte en tesoro');endEvent()}
+function riftWave(E,n,elite){const B=BIO[wbio[gi(toT(E.x),toT(E.z))]];let c=0;for(let i=0;i<n;i++){const a=rand(0,TAU),r=rand(1.5,3.5);let x=E.x+Math.cos(a)*r,z=E.z+Math.sin(a)*r;if(solid(toT(x),toT(z))||blockAt(x,z,GY(x,z)+.5)){x=E.x;z=E.z}
+  const e=spawnEnemy(pick(B.pool),x,z,{lv:E.lv+1,elite:elite&&i===0,wolf:B.wolf});e.rift=E;aggro(e);emit(x,1,z,14,0xb040ff,{spd:3,life:.6,glow:1});c++}E.left=c;shock(E.x,E.z,3,0xb040ff)}
+function updEvent(dt){if(!EV){evT-=dt;if(evT<=0){evT=rand(15,25);if(Math.hypot(P.x-VC.x,P.z-VC.z)>34){startEvent(Math.random()<.5?'estrella':'grieta');if(EV)evT=999}}return}
+ const E=EV,t=performance.now()/1000,d=Math.hypot(E.x-P.x,E.z-P.z);E.t+=dt;
+ if(E.type==='estrella'){if(!E.landed){E.fall+=dt;const k=Math.min(1,E.fall/1.5),gy=GY(E.x,E.z);E.met.position.set(E.x+(1-k)*30,gy+.8+(1-k)*80,E.z-(1-k)*24);E.met.rotation.y+=dt*8;emit(E.met.position.x,E.met.position.y,E.met.position.z,2,0xffc070,{abs:1,spd:1.5,life:.6,size:.35,glow:2,grav:0});
+   if(k>=1){E.landed=true;floorGroup.remove(E.met);E.met=null;E.g.visible=true;E.ls.i=20;shake(clamp(.7-d/60,0,.6));sfx('boom');shock(E.x,E.z,5,0xffd070);emit(E.x,.5,E.z,50,0xffd070,{spd:7,life:1,up:6,size:.2,glow:1});
+    if(Math.random()<.5){const B=BIO[wbio[gi(toT(E.x),toT(E.z))]];for(let i=0;i<2;i++){const a=rand(0,TAU),x=E.x+Math.cos(a)*3,z=E.z+Math.sin(a)*3;if(!solid(toT(x),toT(z)))spawnEnemy(pick(B.pool),x,z,{lv:E.lv,wolf:B.wolf})}}}}
+  else{E.star.rotation.y+=dt*2;E.star.position.y=.8+Math.sin(t*2)*.1;E.beam.material.opacity=.18+Math.sin(t*3)*.06}
+  if(E.t>150&&EV===E)endEvent('La estrella se ha apagado')}
+ else{E.pm.rotation.y=Math.atan2(P.x-E.x,P.z-E.z)-E.g.rotation.y;E.ring.rotation.z+=dt*1.5;if(Math.random()<.5)emit(E.x+rand(-1,1),rand(.8,3.2),E.z+rand(-1,1),1,0xb040ff,{spd:1,life:.8,size:.12,glow:1,grav:2});
+  if(E.wave===0&&d<14){E.wave=1;riftWave(E,4,false);banner('¡La grieta despierta!','Derrota a las criaturas que salen de ella')}
+  else if(E.wave>0&&E.left<=0&&!E.pend){if(E.wave===1){E.pend=1;toast('¡Algo más grande sale de la grieta!','#d080ff');later(1.5,()=>{if(EV===E){E.pend=0;E.wave=2;riftWave(E,4,true)}})}
+   else{sfx('lvl');shock(E.x,E.z,5,0xb040ff);emit(E.x,2,E.z,50,0xd080ff,{spd:5,life:1,up:4,glow:1});banner('¡Grieta cerrada!','El vacío deja atrás un tesoro');gainXp(Math.round(25*E.lv));const x=E.x,z=E.z,lv=E.lv;endEvent();makeChest(x,z,true);props[props.length-1].lv=lv+1}}
+  if(E.wave===0&&E.t>180&&EV===E)endEvent('La grieta se ha cerrado sola')}}
+function updPois(dt){const t=performance.now()/1000;poiT-=dt;const chk=poiT<=0;if(chk)poiT=.25;
+ for(const p of pois){if(p.relic&&p.relic.visible){p.relic.rotation.y+=dt*1.2;p.relic.position.y=2.3+Math.sin(t*1.5)*.12;p.beam.material.opacity=.11+Math.sin(t*2+p.tx)*.04}
+  if(!chk)continue;const d=Math.hypot(p.x-P.x,p.z-P.z);
+  if(p.type==='tesoro'&&!hero.wdone.includes(p.id)&&d<12)emit(p.x+rand(-.3,.3),.3,p.z+rand(-.3,.3),2,0xffe070,{spd:.6,life:.9,up:2.2,size:.08,glow:2});
+  if(!hero.wd.includes(p.id)&&d<(p.type==='guarida'?17:p.type==='tesoro'?7:12))discover(p)}
+ let gd=null,bd=24;for(const e of enemies)if(e.guard&&!e.dead&&e.state!=='idle'){const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<bd){bd=d;gd=e}}
+ if(gd!==curGuard){curGuard=gd;$('bossbox').classList.toggle('hide',!gd);if(gd)$('bossN').textContent=gd.gname}
+ if(gd)$('bossF').style.transform=`scaleX(${Math.max(0,gd.hp/gd.maxHp)})`}
+function poiKnown(p){return hero.wd.includes(p.id)||hero.wrev.includes(p.id)}
+function updCompass(dt){cmpT-=dt;if(cmpT>0)return;cmpT=.08;const el=$('compass'),hid=!$('bossbox').classList.contains('hide');el.classList.toggle('hide',hid);if(hid)return;
+ const W=el.clientWidth||300,F=1.75,out=[],mk=(x,z,txt,cls,col,dist)=>{const rel=angLerp(0,Math.atan2(x-P.x,z-P.z)-P.face,1);if(Math.abs(rel)>F)return;out.push({px:W/2-rel/F*W/2,txt,cls,col,d:dist?Math.hypot(x-P.x,z-P.z):0})};
+ const far=1e4;mk(P.x,P.z-far,'N','c');mk(P.x+far,P.z,'E','c');mk(P.x,P.z+far,'S','c');mk(P.x-far,P.z,'O','c');
+ if(Math.hypot(P.x-VC.x,P.z-VC.z)>40)mk(VC.x,VC.z,'⌂','','#f0e0c0',1);
+ for(const st of wsites)mk(st.x,st.z,'▲','','#'+TIERS[st.d].torch.toString(16).padStart(6,'0'),1);
+ for(const p of pois){if(hero.wdone.includes(p.id))continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(poiKnown(p))mk(p.x,p.z,POIT[p.type].g,'',POIT[p.type].c,1);else if(p.type!=='tesoro'&&d<45)mk(p.x,p.z,'?','q')}
+ if(EV)mk(EV.x,EV.z,EV.type==='estrella'?'★':'◉','',EV.type==='estrella'?'#ffd070':'#d080ff',1);
+ out.sort((a,b)=>(a.d||1e9)-(b.d||1e9));const used=[];const h=out.map(o=>{let sm='';if(o.d&&!used.some(u=>Math.abs(u-o.px)<34)){used.push(o.px);sm='<small>'+Math.round(o.d)+' m</small>'}return `<span class="${o.cls||''}" style="left:${o.px.toFixed(0)}px${o.col?';color:'+o.col:''}">${o.txt}${sm}</span>`}).join('');if(el._h!==h){el._h=h;el.innerHTML=h}}
+function enterWorld(fromD){state='trans';fade.style.opacity=1;setTimeout(()=>{clearFloor();EV=null;evT=rand(45,70);curGuard=null;P.vista=null;hero.zone='mundo';genWorld();buildWorld();decExp(hero.wexp);
  let sx=VC.x,sz=VC.z+6,face=0;
  if(fromD!=null){const s=wsites[fromD];sx=s.ex;sz=s.ez;face=s.face}else if(hero.wx!=null&&!solid(toT(hero.wx),toT(hero.wz))){sx=hero.wx;sz=hero.wz;face=hero.wface||0}
  P.x=sx;P.z=sz;P.face=face;P.pitch=0;P.deadT=0;P.bob=0;P.roll=P.dash=null;P.cds=[0,0,0];P.cdk={};P.kx=P.kz=0;camInit=false;curBio=-1;bioT=0;autoT=20;
@@ -1041,7 +1173,7 @@ function wolfRig(col){const R={mats:[],kind:'wolf'};const C=new THREE.Color(col)
  R.legs=[[-.13,.36,1],[.13,.36,1],[-.12,-.38,0],[.12,-.38,0]].map(([x,z,f])=>{const L=grp(B,x,.74,z);add(L,f?BOX:GEO.cyl8,m,f?.1:.11,.34,f?.13:.13,0,-.13,f?0:-.03);const K=grp(L,0,-.31,f?0:-.03);add(K,BOX,dk,.075,.34,.08,0,-.15,0);add(K,BOX,dk,.1,.05,.14,0,-.32,.04);L.k=K;L.f=f;return L});
  R.shadow=blob(R.root,.55);return R}
 
-function kill(e){if(e.dead)return;e.dead=true;e.dt=0;e.hb.visible=false;const f=e.lv||AREA_LV,D=DIFF[hero.diff];hero.kills++;
+function kill(e){if(e.dead)return;e.dead=true;e.dt=0;e.hb.visible=false;const f=e.lv||AREA_LV,D=DIFF[hero.diff];hero.kills++;if(e.guard)later(.5,()=>guardDown(e));if(e.rift&&EV===e.rift)EV.left--;
  for(const m of e.R.mats)m.emissive.setRGB(0,0,0);
  let xp=e.T.xp*(1+.15*(f-1))*D.xp*(e.elite?3:1)*(P.buff.saber?1.5:1);gainXp(Math.round(xp));
  emit(e.x,.8,e.z,e.boss?60:14,e.type==='limo'?0x60e060:0xd8d0b8,{spd:4,life:.8,size:.16,glow:1});
@@ -1123,14 +1255,15 @@ function interact(){const t=nearInteract();if(!t)return;
  else if(t.kind==='shrine'){t.used=true;const T=SHRINES[t.type];t.gem.visible=false;t.ls.i=0;sfx('shrine');shock(t.x,t.z,3,T.c);emit(t.x,2,t.z,30,T.c,{spd:3,life:.8,up:3});banner(T.n,T.d);
   if(t.type==='furia')P.buff.furia={t:30};if(t.type==='escudo')P.buff.escudo={t:30};if(t.type==='saber')P.buff.saber={t:60};if(t.type==='vida'){P.hp=S.maxHp;P.mp=S.maxMp}}
  else if(t.kind==='merchant'){openShop()}
+ else if(t.kind==='poi')usePoi(t.p);else if(t.kind==='evento')takeStar(t);
  else if(t.kind==='stairs'){if(dungeonDone()){sfx('stairs');enterWorld(curDungeon())}else nextFloor()}
  else if(t.kind==='exit'){sfx('stairs');enterWorld(curDungeon())}
  else if(t.kind==='dungeon'){sfx('stairs');const D=DUNG[t.d],pr=hero.dprog[t.d]||D.f0;enterFloor(D.endless?Math.max(D.f0,pr):hero.cleared[t.d]?D.f0:clamp(pr,D.f0,D.f0+3))}
  else if(t.kind==='fuente'){P.hp=S.maxHp;P.mp=S.maxMp;sfx('shrine');shock(t.x,t.z,2.6,0x7dc8ff);emit(t.x,1.5,t.z,24,0x7dc8ff,{spd:3,life:.8,up:3});toast('La fuente te restaura por completo','#7dc8ff',1)}}
-function nearInteract(){let best=null,bd=2.2;for(const p of props){if((p.kind==='chest'&&!p.opened)||(p.kind==='shrine'&&!p.used)||p.kind==='merchant'||p.kind==='exit'||p.kind==='dungeon'||p.kind==='fuente'){const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<bd){bd=d;best=p}}}
+function nearInteract(){let best=null,bd=2.2;for(const p of props){if((p.kind==='chest'&&!p.opened)||(p.kind==='shrine'&&!p.used)||p.kind==='merchant'||(p.kind==='poi'&&!hero.wdone.includes(p.p.id))||(p.kind==='evento'&&!p.used&&p.E.landed)||p.kind==='exit'||p.kind==='dungeon'||p.kind==='fuente'){const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<bd){bd=d;best=p}}}
  if(stairs&&stairs.active&&Math.hypot(stairs.x-P.x,stairs.z-P.z)<2.2)return stairs;return best}
 const INTXT={chest:'Abrir el cofre',shrine:'Activar el santuario',merchant:'Comerciar',stairs:'Descender al siguiente piso'};
-function intTxt(t){if(t.kind==='stairs')return dungeonDone()?'Volver a la superficie':'Descender al siguiente piso';if(t.kind==='dungeon'){const D=DUNG[t.d];return 'Entrar: '+D.n+' (nivel '+D.f0+'+)'+(hero.cleared[t.d]?' ✓':'')}if(t.kind==='exit')return 'Salir a la superficie';if(t.kind==='fuente')return 'Beber de la fuente';return INTXT[t.kind]}
+function intTxt(t){if(t.kind==='stairs')return dungeonDone()?'Volver a la superficie':'Descender al siguiente piso';if(t.kind==='dungeon'){const D=DUNG[t.d];return 'Entrar: '+D.n+' (nivel '+D.f0+'+)'+(hero.cleared[t.d]?' ✓':'')}if(t.kind==='exit')return 'Salir a la superficie';if(t.kind==='fuente')return 'Beber de la fuente';if(t.kind==='poi')return {atalaya:'Subir a la atalaya',ruina:'Leer la piedra rúnica',tesoro:'Desenterrar el tesoro',cumbre:'Tomar la reliquia de estrella'}[t.p.type];if(t.kind==='evento')return 'Recoger el fragmento de estrella';return INTXT[t.kind]}
 
 // ================= JUGADOR =================
 function buildPlayer(){if(P.R)scene.remove(P.R.root);const w=hero.eq.arma;P.R=lookRig(hero.look,WT(),w?(w.rar>0?RCOL[w.rar]:null):null);P.R.root.visible=true;P.R.root.traverse(m=>{if(!m.isMesh)return;if(m.material.transparent){m.visible=false;return}m.material=m.material.clone();m.material.colorWrite=false;m.material.depthWrite=false;m.castShadow=true});P.R.shadow.visible=false;scene.add(P.R.root);buildVM()}
@@ -1163,7 +1296,7 @@ function updPlayer(dt){const R=P.R;
  for(const k in P.buff){P.buff[k].t-=dt;if(P.buff[k].t<=0)delete P.buff[k]}
  P.hp=Math.min(S.maxHp,P.hp+S.regen*dt);P.mp=Math.min(S.maxMp,P.mp+S.mpReg*dt);
  let ix=0,iz=0;if(keys.KeyW||keys.ArrowUp)iz+=1;if(keys.KeyS||keys.ArrowDown)iz-=1;if(keys.KeyA)ix-=1;if(keys.KeyD)ix+=1;if(keys.ArrowLeft)P.face+=2.6*dt;if(keys.ArrowRight)P.face-=2.6*dt;
- if(touchMove.x||touchMove.z){ix=touchMove.x;iz=-touchMove.z}const ffx=Math.sin(P.face),ffz=Math.cos(P.face);let mx=ffx*iz-ffz*ix,mz=ffz*iz+ffx*ix;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}P.mx=mx;P.mz=mz;
+ if(touchMove.x||touchMove.z){ix=touchMove.x;iz=-touchMove.z}if(P.vista)ix=iz=0;const ffx=Math.sin(P.face),ffz=Math.cos(P.face);let mx=ffx*iz-ffz*ix,mz=ffz*iz+ffx*ix;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}P.mx=mx;P.mz=mz;
  let moving=false,spdN=0;P.kx=(P.kx||0)*Math.pow(.003,dt);P.kz=(P.kz||0)*Math.pow(.003,dt);
  if(P.roll){P.roll.t-=dt;P.x+=P.roll.dx*13*dt;P.z+=P.roll.dz*13*dt;if(P.roll.t<=0)P.roll=null}
  else if(P.dash){P.dash.t-=dt;P.x+=P.dash.dx*24*dt;P.z+=P.dash.dz*24*dt;emit(P.x,.5,P.z,2,0xffd0a0,{spd:1,life:.3,size:.15});
@@ -1187,10 +1320,11 @@ function updPlayer(dt){const R=P.R;
  const tx=toT(P.x),tz=toT(P.z),er=WORLD?11:7;for(let dy=-er;dy<=er;dy++)for(let dx2=-er;dx2<=er;dx2++){if(dx2*dx2+dy*dy>er*er+3)continue;const X=tx+dx2,Y=tz+dy;if(X>=0&&Y>=0&&X<MW&&Y<MH)explored[gi(X,Y)]=1}}
 
 // ================= CÁMARA Y LUCES =================
-const camOff=new THREE.Vector3(),camPos=new THREE.Vector3(),camLook=new THREE.Vector3();let camInit=false;
+const _vv=new THREE.Vector3(),camOff=new THREE.Vector3(),camPos=new THREE.Vector3(),camLook=new THREE.Vector3();let camInit=false;
 function updCamera(dt){const t=performance.now()/1000;let ey=1.62+(P.roll?-.4*Math.sin((1-P.roll.t/.38)*Math.PI):0)+Math.abs(Math.cos(P.bob||0))*.05,rz=0;
+ if(P.vista&&!P.dead){const V=P.vista;V.t+=dt;const k=V.t,q=k<1.3?k/1.3:k<5?1:Math.max(0,1-(k-5)/1.3);V.q=q*q*(3-2*q);if(k>1.3&&k<5)P.face+=dt*1.7;if(k>6.3)P.vista=null}
  if(P.dead){P.deadT=(P.deadT||0)+dt;const k=Math.min(1,P.deadT*2.5);ey=lerp(1.62,.35,k);rz=.5*k}
- camera.position.set(P.x,ey+GY(P.x,P.z),P.z);let sx=0,sy=0;if(shakeA>0){sx=rand(-1,1)*shakeA*.035;sy=rand(-1,1)*shakeA*.035;shakeA=Math.max(0,shakeA-dt*2.5)}
+ camera.position.set(P.x,ey+GY(P.x,P.z),P.z);if(P.vista&&P.vista.q)camera.position.lerp(_vv.set(P.vista.x,P.vista.y,P.vista.z),P.vista.q);let sx=0,sy=0;if(shakeA>0){sx=rand(-1,1)*shakeA*.035;sy=rand(-1,1)*shakeA*.035;shakeA=Math.max(0,shakeA-dt*2.5)}
  camera.rotation.set((P.pitch||0)+sy,P.face+Math.PI+sx,rz+Math.sin(P.bob||0)*.005);
  pLight.position.set(P.x-Math.sin(P.face)*1.6,3.2+GY(P.x,P.z),P.z-Math.cos(P.face)*1.6);
  {const on=shadowsOn();moon.castShadow=on;if(on){const gy=GY(P.x,P.z),sx=Math.round(P.x/4)*4,sz=Math.round(P.z/4)*4;moon.position.set(sx+30,gy+60,sz+22);moon.target.position.set(sx,gy,sz);moon.target.updateMatrixWorld()}}pLight.intensity=(WORLD?3:11)*(.92+Math.sin(t*11)*.05+Math.sin(t*17.3)*.03);
@@ -1235,6 +1369,9 @@ function drawMap(ctx,W,big){ctx.clearRect(0,0,W,W);let n=MW,ox=0,oy=0;if(WORLD&&
  if(stairs)dot(stairs.x,stairs.z,stairs.active?'#60d0ff':'#456',s*1.4);for(const p of props){if(p.kind==='chest'&&!p.opened)dot(p.x,p.z,'#ffd040',rr*.8);if(p.kind==='shrine'&&!p.used)dot(p.x,p.z,'#'+SHRINES[p.type].c.toString(16).padStart(6,'0'),rr*.8);if(p.kind==='merchant')dot(p.x,p.z,'#7dff9b',rr*.9);if(p.kind==='exit')dot(p.x,p.z,'#ffd070',s*1.2);if(p.kind==='fuente')dot(p.x,p.z,'#7dc8ff',rr)}
  if(WORLD)for(const st of wsites){const c='#'+TIERS[st.d].torch.toString(16).padStart(6,'0');dot(st.x,st.z,'#000',rr*1.9,big);dot(st.x,st.z,c,rr*1.4,big);if(big){ctx.font='bold 15px Cinzel,serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(DUNG[st.d].n+(hero.cleared[st.d]?' ✓':''),st.x/TILE*s+1,st.z/TILE*s-13);ctx.fillStyle=hero.cleared[st.d]?'#9be89b':'#f0e0c0';ctx.fillText(DUNG[st.d].n+(hero.cleared[st.d]?' ✓':''),st.x/TILE*s,st.z/TILE*s-14);ctx.font='12px sans-serif';ctx.fillText('Nivel '+DUNG[st.d].f0+'+',st.x/TILE*s,st.z/TILE*s+22)}}
  if(WORLD&&big){ctx.font='bold 15px Cinzel,serif';ctx.textAlign='center';ctx.fillStyle='#f0e0c0';ctx.fillText('Aldea de Albor',VC.x/TILE*s,VC.z/TILE*s-26)}
+ if(WORLD){ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';const ic=(x,z,g,c,name)=>{const X=(x/TILE-ox)*s,Y=(z/TILE-oy)*s;if(X<-10||Y<-10||X>W+10||Y>W+10)return;ctx.font=`bold ${big?22:13}px sans-serif`;ctx.fillStyle='#000';ctx.fillText(g,X+1,Y+1);ctx.fillStyle=c;ctx.fillText(g,X,Y);if(big&&name){ctx.font='12px sans-serif';ctx.fillStyle='#000';ctx.fillText(name,X+1,Y+19);ctx.fillStyle=c==='#777'?'#aaa':'#f0e0c0';ctx.fillText(name,X,Y+18)}};
+  for(const p of pois){if(!poiKnown(p))continue;const dn=hero.wdone.includes(p.id);ic(p.x,p.z,POIT[p.type].g,dn?'#777':POIT[p.type].c,p.type==='tesoro'?'':p.name)}
+  if(EV)ic(EV.x,EV.z,EV.type==='estrella'?'★':'◉',EV.type==='estrella'?'#ffd070':'#d080ff',EV.type==='estrella'?'Estrella caída':'Grieta del vacío');ctx.restore()}
  for(const e of enemies)if(!e.dead&&Math.hypot(e.x-P.x,e.z-P.z)<18)dot(e.x,e.z,e.boss?'#ff8a3a':'#ff3a3a',e.boss?s*1.4:rr*.6);
  const ps=WORLD&&!big?Math.max(s,3):s;ctx.save();ctx.translate((P.x/TILE-ox)*s,(P.z/TILE-oy)*s);ctx.rotate(-P.face+Math.PI);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-ps*1.4);ctx.lineTo(ps,ps);ctx.lineTo(-ps,ps);ctx.closePath();ctx.fill();ctx.restore()}
 // paneles
@@ -1297,7 +1434,9 @@ $('bQuit').onclick=()=>{save();hideOv();toTitle()};
 $('bRetry').onclick=()=>{hideOv();P.dead=false;P.R.flip.rotation.x=0;P.R.flip.position.y=.85;P.hp=S.maxHp;P.mp=S.maxMp;if(hero.zone==='mundo'){hero.wx=null;enterWorld()}else enterFloor(hero.floor)};
 $('bMenu').onclick=()=>{hideOv();if(!hero.hc)save();toTitle()};
 $('ibInv').onclick=()=>state==='panel'?closeOv():openPanel('eq');$('ibPause').onclick=togglePause;$('ibMap').onclick=toggleMap;$('hPts').onclick=()=>openPanel(hero.pts>0?'st':'sk');
-function toggleMap(){if(state==='play'){state='map';unlockPtr();showOv('bigmap');drawMap($('bigc').getContext('2d'),720,true)}else if(state==='map')closeOv()}
+function mapLegend(){if(!WORLD)return '';const c=t=>pois.filter(p=>p.type===t),dn=t=>c(t).filter(p=>hero.wdone.includes(p.id)).length;
+ return `Lugares descubiertos <b>${pois.filter(p=>hero.wd.includes(p.id)).length}/${pois.length}</b> · ♜ Atalayas <b>${dn('atalaya')}/${c('atalaya').length}</b> · ☠ Guardianes <b>${dn('guarida')}/${c('guarida').length}</b> · ✦ Reliquias <b>${dn('cumbre')}/${c('cumbre').length}</b> · ◈ Ruinas <b>${dn('ruina')}/${c('ruina').length}</b> · ✕ Tesoros <b>${dn('tesoro')}/${c('tesoro').length}</b>`}
+function toggleMap(){if(state==='play'){state='map';unlockPtr();showOv('bigmap');$('maplg').innerHTML=mapLegend();drawMap($('bigc').getContext('2d'),720,true)}else if(state==='map')closeOv()}
 $('bigmap').onclick=closeOv;
 
 // ================= ENTRADA =================
@@ -1331,7 +1470,7 @@ function bindTouchBtns(){document.querySelectorAll('.tb').forEach(b=>{const a=b.
 
 // ================= FLUJO DE PARTIDA =================
 const fade=$('fade');
-function enterFloor(f){state='trans';fade.style.opacity=1;setTimeout(()=>{if(WORLD&&floorGroup)save();clearFloor();hero.zone='mazmorra';hero.floor=f;hero.best=Math.max(hero.best,f);AREA_LV=f;const dg=curDungeon();hero.dprog[dg]=Math.max(hero.dprog[dg]||0,f);genFloor(f);buildFloor(f);
+function enterFloor(f){$('compass').classList.add('hide');EV=null;curGuard=null;P.vista=null;state='trans';fade.style.opacity=1;setTimeout(()=>{if(WORLD&&floorGroup)save();clearFloor();hero.zone='mazmorra';hero.floor=f;hero.best=Math.max(hero.best,f);AREA_LV=f;const dg=curDungeon();hero.dprog[dg]=Math.max(hero.dprog[dg]||0,f);genFloor(f);buildFloor(f);
  P.x=tc(startRoom.cx)+TILE/2;P.z=tc(startRoom.cy)+TILE/2+1;P.face=Math.PI;P.pitch=0;P.deadT=0;P.bob=0;P.roll=P.dash=null;P.cds=[0,0,0];P.cdk={};P.kx=P.kz=0;camInit=false;
  $('bossbox').classList.add('hide');updFlow();save();state='play';updLockHint();fade.style.opacity=0;banner('Piso '+(f-DUNG[dg].f0+1)+(DUNG[dg].endless?'':' de 4'),DUNG[dg].n+(bossFloor?' · Aquí mora un guardián':''))},480)}
 function nextFloor(){sfx('stairs');enterFloor(hero.floor+1)}
@@ -1341,7 +1480,7 @@ function toTitle(){unlockPtr();state='title';$('xh').classList.add('hide');$('lo
 function refreshTitle(){const s=store.get(SAVEK,null);$('bCont').classList.toggle('hide',!s);$('contInfo').textContent=s?`Partida guardada: ${s.name}, nivel ${s.lvl}, ${s.zone==='mazmorra'?'piso '+s.floor:'en la superficie'}.`:'Sin clases: hazte la build que quieras, explora un mundo abierto y adéntrate en sus mazmorras.'}
 $('bNew').onclick=()=>{initAudio();sfx('ui');state='create';show('create');$('ovWarn').classList.toggle('hide',!store.get(SAVEK,null));setPv('create');renderCreate()};
 $('bCont').onclick=()=>{initAudio();const s=store.get(SAVEK,null);if(!s)return;hero=s;migrate(hero);startGame()}
-function migrate(h){h.shop=h.shop||null;if(!h.zone){h.zone='mundo';h.dprog={};h.cleared={};DUNG.forEach((D,i)=>{if(h.best>=D.f0)h.dprog[i]=Math.min(h.best,D.endless?h.best:D.f0+3);if(!D.endless&&h.best>D.f0+3)h.cleared[i]=1})}h.dprog=h.dprog||{};h.cleared=h.cleared||{};h.wopen=h.wopen||[];h.seed=h.seed||ri(1,1e9);
+function migrate(h){h.shop=h.shop||null;if(!h.zone){h.zone='mundo';h.dprog={};h.cleared={};DUNG.forEach((D,i)=>{if(h.best>=D.f0)h.dprog[i]=Math.min(h.best,D.endless?h.best:D.f0+3);if(!D.endless&&h.best>D.f0+3)h.cleared[i]=1})}h.dprog=h.dprog||{};h.cleared=h.cleared||{};h.wopen=h.wopen||[];h.wd=h.wd||[];h.wdone=h.wdone||[];h.wrev=h.wrev||[];h.seed=h.seed||ri(1,1e9);
  if(!h.bar){const ow=WCLS[h.cls]||'espada',old={guerrero:['torbellino','carga','grito'],arcanista:['fuego','hielo','meteoro'],cazador:['multi','trampa','lluvia']}[h.cls]||[];h.bar=[0,1,2].map(i=>h.skills[old[i]]?old[i]:null);for(const it of [...Object.values(h.eq),...h.bag])if(it&&it.slot==='arma'&&!it.wt)it.wt=ow;delete h.cls}
  if(!h.look)h.look=Object.assign({},LOOK_DEF,{color:h.color||LOOK_DEF.color})};
 $('bBack').onclick=()=>{sfx('ui');state='title';show('title');setPv('title')};
