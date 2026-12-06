@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Alegreya+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Alegreya+Sans:wght@400;700;800&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: oscuro, épico, de antorcha y piedra; frases cortas de crónica
    IDEA: un altar de piedra iluminado por antorchas donde eliges a tu héroe
@@ -20,6 +20,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.4 'Alegreya Sans',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas#c.px,#mini{image-rendering:pixelated}
+.dnum,.bar b,#toasts div,#hFloor,.res{font-family:'Pixelify Sans',system-ui,sans-serif!important}
 .hide{display:none!important}
 button{font:inherit;color:inherit;cursor:pointer}
 .btn{min-height:44px;padding:10px 20px;border:2px solid var(--gold2);background:linear-gradient(#2a1f33,#1a1322);color:var(--ink);font:700 16px 'Cinzel',serif;border-radius:6px;box-shadow:inset 0 1px 0 #ffffff1a,0 4px 0 #000a}
@@ -279,7 +281,8 @@ input[type=range]{width:200px;accent-color:#d9a95b;height:44px}
 <div id="pause" class="ov hide"><div class="win narrow">
   <h2>Pausa</h2>
   <button class="btn pri" id="bResume">Continuar</button>
-  <div class="opt"><span>Calidad gráfica</span><div class="seg" id="qSeg"><button data-q="alta">Alta</button><button data-q="baja">Baja</button></div></div>
+  <div class="opt"><span>Estilo</span><div class="seg" id="pxSeg" style="width:260px;grid-template-columns:repeat(4,minmax(0,1fr))"><button data-p="0">Suave</button><button data-p="2">Fino</button><button data-p="3">Píxel</button><button data-p="4">Retro</button></div></div>
+  <div class="opt"><span>Brillo mágico</span><div class="seg" id="qSeg"><button data-q="alta">Sí</button><button data-q="baja">No</button></div></div>
   <div class="opt"><span>Números de daño</span><div class="seg" id="nSeg"><button data-n="1">Sí</button><button data-n="0">No</button></div></div>
   <div class="opt"><span>Ver hitboxes</span><div class="seg" id="hbSeg"><button data-h="1">Sí</button><button data-h="0">No</button></div></div>
   <div class="opt"><span>Sensibilidad de cámara</span><input type="range" id="sensIn" min="0.3" max="2.5" step="0.1"></div>
@@ -304,6 +307,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 
 // ================= UTILIDADES =================
 const $=id=>document.getElementById(id);
@@ -314,7 +318,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const TOUCH=matchMedia('(pointer:coarse)').matches;if(TOUCH)document.documentElement.classList.add('touchui');
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const SAVEK='abismo_save_v1';
-const opts=Object.assign({q:TOUCH?'baja':'alta',nums:true,vol:0.6,sens:1,hb:false},store.get('abismo_opts',{}));
+const opts=Object.assign({q:TOUCH?'baja':'alta',nums:true,vol:0.6,sens:1,hb:false,px:3},store.get('abismo_opts',{}));
 const saveOpts=()=>store.set('abismo_opts',opts);
 
 // ================= AUDIO =================
@@ -337,16 +341,20 @@ function sfx(n){if(!AC)return;const now=performance.now();if(sfxLast[n]&&now-sfx
 
 // ================= RENDER =================
 const canvas=$('c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!TOUCH,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07050b);scene.fog=new THREE.Fog(0x07050b,4,30);
 const camera=new THREE.PerspectiveCamera(72,1,.05,80);camera.rotation.order='YXZ';scene.add(camera);
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.55,.45,.92);composer.addPass(bloom);composer.addPass(new OutputPass());
+// tramado tipo consola: reduce colores con una matriz Bayer 4x4 y oscurece los bordes
+const DITHER={uniforms:{tDiffuse:{value:null},res:{value:new THREE.Vector2(320,180)},lv:{value:14}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:'uniform sampler2D tDiffuse;uniform vec2 res;uniform float lv;varying vec2 vUv;float b2(vec2 p){p=floor(mod(p,2.0));return mod(2.0*p.x+3.0*p.y,4.0);}float b4(vec2 p){return ((4.0*b2(p)+b2(floor(p/2.0)))/16.0-0.47)*0.65;}void main(){vec4 c=texture2D(tDiffuse,vUv);c.rgb=pow(c.rgb,vec3(0.8));vec3 q=floor(c.rgb*lv+b4(floor(vUv*res))+0.5)/lv;vec2 v=vUv-0.5;q*=1.0-dot(v,v)*0.7;gl_FragColor=vec4(q,1.0);}'};
+const dither=new ShaderPass(DITHER);composer.addPass(dither);
 const pvScene=new THREE.Scene();pvScene.background=new THREE.Color(0x0b0810);pvScene.fog=new THREE.Fog(0x0b0810,9,22);
 const pvCam=new THREE.PerspectiveCamera(35,1,.1,60);
-const pvComposer=new EffectComposer(renderer);pvComposer.addPass(new RenderPass(pvScene,pvCam));const pvBloom=new UnrealBloomPass(new THREE.Vector2(256,256),.5,.4,.85);pvComposer.addPass(pvBloom);pvComposer.addPass(new OutputPass());
-function resize(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio,opts.q==='alta'?2:1.2);renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);pvComposer.setPixelRatio(pr);pvComposer.setSize(w,h);camera.aspect=w/h;camera.fov=w>=h?72:clamp(2*Math.atan(Math.tan(36*Math.PI/180)*h/w)*180/Math.PI,72,100);camera.updateProjectionMatrix();pvCam.aspect=w/h;setPvOffset()}
+const pvComposer=new EffectComposer(renderer);pvComposer.addPass(new RenderPass(pvScene,pvCam));const pvBloom=new UnrealBloomPass(new THREE.Vector2(256,256),.5,.4,.85);pvComposer.addPass(pvBloom);pvComposer.addPass(new OutputPass());const pvDither=new ShaderPass(DITHER);pvDither.uniforms=dither.uniforms;pvDither.material.uniforms=dither.uniforms;pvComposer.addPass(pvDither);
+function resize(){const w=innerWidth,h=innerHeight,pr=opts.px>0?1/opts.px:Math.min(devicePixelRatio,opts.q==='alta'?2:1.2);canvas.classList.toggle('px',opts.px>0);dither.enabled=pvDither.enabled=opts.px>0;bloom.enabled=pvBloom.enabled=opts.q==='alta';dither.uniforms.res.value.set(Math.round(w*pr),Math.round(h*pr));dither.uniforms.lv.value=opts.px>=4?9:opts.px===3?12:16;renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);pvComposer.setPixelRatio(pr);pvComposer.setSize(w,h);camera.aspect=w/h;camera.fov=w>=h?72:clamp(2*Math.atan(Math.tan(36*Math.PI/180)*h/w)*180/Math.PI,72,100);camera.updateProjectionMatrix();pvCam.aspect=w/h;setPvOffset()}
 addEventListener('resize',resize);
 
 const hemi=new THREE.HemisphereLight(0x8a7bb0,0x1a1020,1.45);scene.add(hemi);
@@ -371,6 +379,16 @@ const shMat=new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:f
 function blob(p,r){const m=add(p,GEO.plane,shMat,r*2.6,r*2.6,1,0,.04,0);m.rotation.x=-Math.PI/2;m.renderOrder=1;return m}
 const addMat=(c,i=1.5,op=.8)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
 
+// ===== texturas pixeladas (32x32, en gris para que el color de cada bloque las tiña) =====
+function pixTex(draw){const n=32,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');draw(g,n);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapNearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t}
+const gpx=(g,x,y,w,h,v)=>{v=clamp(Math.round(v),0,255);g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,w,h)};
+const gnz=(g,x,y,w,h,b,a)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)gpx(g,i,j,1,1,b+(Math.random()-.5)*a)};
+const TEX={
+ wall:pixTex((g,n)=>{gpx(g,0,0,n,n,85);for(let r=0;r<4;r++){const off=r%2?8:0;for(let k=-1;k<2;k++){const x=k*16+off,b=rand(190,240);gnz(g,x+1,r*8+1,15,7,b,34);gpx(g,x+1,r*8+1,15,1,b+18);gpx(g,x+1,r*8+7,15,1,b-45);if(Math.random()<.3)gpx(g,x+4+ri(0,8),r*8+3,ri(2,4),1,b-70)}}}),
+ floor:pixTex((g,n)=>{gpx(g,0,0,n,n,70);for(let j=0;j<2;j++)for(let i=0;i<2;i++){const x=i*16,y=j*16,b=rand(175,225);gnz(g,x+1,y+1,14,14,b,36);gpx(g,x+1,y+1,14,1,b+20);gpx(g,x+1,y+1,1,14,b+12);gpx(g,x+1,y+14,14,1,b-45);gpx(g,x+14,y+1,1,14,b-35);
+  if(Math.random()<.45){let cx=x+ri(3,11),cy=y+ri(3,11);for(let k=0;k<5;k++){gpx(g,cx,cy,1,1,b-80);cx+=ri(-1,1);cy+=1}}}}),
+ ceil:pixTex((g,n)=>{for(let i=0;i<4;i++){const b=rand(150,200);gnz(g,i*8,0,8,n,b,22);for(let y=0;y<n;y+=ri(3,6))gpx(g,i*8+ri(1,6),y,1,ri(2,4),b-40);gpx(g,i*8,0,1,n,55);gpx(g,i*8+3,ri(4,26),2,2,40)}})};
+const TM={};function MT(c,tex){const k=c+tex;return TM[k]||(TM[k]=new THREE.MeshLambertMaterial({color:c,map:TEX[tex],flatShading:true}))}
 // Material de muro con corte: los muros entre la cámara y el héroe se disuelven
 const cutU={uP:{value:new THREE.Vector3()}};
 function cutMat(){const m=new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true});
@@ -591,24 +609,24 @@ function buildFloor(f){
  floorGroup=new THREE.Group();scene.add(floorGroup);tier=TIERS[Math.floor((f-1)/4)%4];
  scene.fog.color.set(tier.fog);scene.background.set(tier.fog);hemi.color.set(tier.hemi);
  let nf=0,nw=0;for(let i=0;i<grid.length;i++){if(grid[i]===1||grid[i]===3)nf++;else if(grid[i]===2)nw++}
- const fm=new THREE.InstancedMesh(new THREE.BoxGeometry(TILE*.95,.3,TILE*.95),new THREE.MeshLambertMaterial({color:0xffffff}),nf);
- const wm=new THREE.InstancedMesh(BOX,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),nw*3);const fc=new THREE.Color(tier.floor),wc=new THREE.Color(tier.wall),tcC=new THREE.Color(tier.top);let a=0,b=0;
+ const fm=new THREE.InstancedMesh(new THREE.BoxGeometry(TILE*.95,.3,TILE*.95),new THREE.MeshLambertMaterial({color:0xffffff,map:TEX.floor}),nf);
+ const wm=new THREE.InstancedMesh(BOX,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,map:TEX.wall}),nw*3);const fc=new THREE.Color(tier.floor),wc=new THREE.Color(tier.wall),tcC=new THREE.Color(tier.top);let a=0,b=0;
  const ob=new THREE.Object3D();
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const v=grid[gi(x,y)];
   if(v===1||v===3){ob.position.set(tc(x),-.15+rand(-.03,.02),tc(y));ob.rotation.set(0,0,0);ob.scale.set(1,1,1);ob.updateMatrix();fm.setMatrixAt(a,ob.matrix);_c.copy(fc).multiplyScalar(rand(.82,1.12));if(Math.random()<.06)_c.multiplyScalar(.7);fm.setColorAt(a++,_c)}
   else if(v===2){for(let l=0;l<3;l++){const hh=WALLH/3;ob.position.set(tc(x)+rand(-.05,.05),hh*l+hh/2,tc(y)+rand(-.05,.05));ob.rotation.set(0,rand(-.03,.03),0);const s=rand(.97,1.04);ob.scale.set(TILE*s,hh*rand(.98,1.02),TILE*s);ob.updateMatrix();wm.setMatrixAt(b,ob.matrix);
    _c.copy(l===2?tcC:wc).multiplyScalar(rand(.78,1.12));wm.setColorAt(b++,_c)}}}
  fm.instanceMatrix.needsUpdate=true;wm.instanceMatrix.needsUpdate=true;floorGroup.add(fm,wm);fm.userData.own=1;fm.userData.ownGeo=1;wm.userData.own=1;
- {const cm=new THREE.InstancedMesh(new THREE.BoxGeometry(TILE,.4,TILE),new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),nf);let c2=0;const cc=new THREE.Color(tier.wall).multiplyScalar(.6);
+ {const cm=new THREE.InstancedMesh(new THREE.BoxGeometry(TILE,.4,TILE),new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,map:TEX.ceil}),nf);let c2=0;const cc=new THREE.Color(tier.wall).multiplyScalar(.6);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const v=grid[gi(x,y)];if(v!==1&&v!==3)continue;ob.position.set(tc(x),WALLH+.2+rand(-.05,.05),tc(y));ob.rotation.set(0,0,0);ob.scale.set(1,1,1);ob.updateMatrix();cm.setMatrixAt(c2,ob.matrix);_c.copy(cc).multiplyScalar(rand(.7,1.15));cm.setColorAt(c2++,_c)}
   floorGroup.add(cm);cm.userData.own=1;cm.userData.ownGeo=1;
   for(const r of rooms)for(let y=r.y+1;y<r.y+r.h-1;y+=3)add(floorGroup,BOX,M(0x3a2a1e),r.w*TILE,.35,.35,(r.x+r.w/2)*TILE,WALLH-.15,tc(y))}
  const under=add(floorGroup,GEO.plane,M(0x050308),MW*TILE,MH*TILE,1,MW*TILE/2,-.28,MH*TILE/2);under.rotation.x=-Math.PI/2;
  // pilares
- for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(grid[gi(x,y)]===3){const g=grp(floorGroup,tc(x),0,tc(y));add(g,BOX,M(tier.top),1.5,.3,1.5,0,.15,0);add(g,GEO.cyl8,M(tier.wall),.55,WALLH,.55,0,WALLH/2,0);add(g,BOX,M(tier.top),1.4,.3,1.4,0,WALLH-.2,0)}
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(grid[gi(x,y)]===3){const g=grp(floorGroup,tc(x),0,tc(y));add(g,BOX,M(tier.top),1.5,.3,1.5,0,.15,0);add(g,GEO.cyl8,MT(tier.wall,'wall'),.55,WALLH,.55,0,WALLH/2,0);add(g,BOX,M(tier.top),1.4,.3,1.4,0,WALLH-.2,0)}
  // antorchas y estandartes
  const torchAt=(x,y,z,ry)=>{const g=grp(floorGroup,x,y,z);g.rotation.y=ry;add(g,BOX,M(0x2a2228),.18,.3,.12,0,0,-.04);const st=add(g,BOX,M(0x5a3a22),.08,.5,.08,0,.15,.12);st.rotation.x=.5;
-  const f1=add(g,GEO.cone6,G(tier.torch,3),.13,.34,.13,0,.5,.25),f2=add(g,GEO.cone6,G(0xfff0b0,3),.07,.2,.07,0,.46,.25);flames.push(f1,f2);lsrc.push({x:x+Math.sin(ry)*.9,y:y+.6,z:z+Math.cos(ry)*.9,c:tier.torch,i:tier.crystal?9:12,fl:1})};
+  const f1=add(g,GEO.cone6,G(tier.torch,3),.13,.34,.13,0,.5,.25),f2=add(g,GEO.cone6,G(0xfff0b0,3),.07,.2,.07,0,.46,.25);flames.push(f1,f2);lsrc.push({x:x+Math.sin(ry)*.9,y:y+.6,z:z+Math.cos(ry)*.9,c:tier.torch,i:tier.crystal?12:12,fl:1})};
  for(const r of rooms){let k=ri(0,2);for(let x=r.x;x<r.x+r.w;x++){if(grid[gi(x,r.y-1)]!==2){k=0;continue}if(++k%4===0)torchAt(tc(x),2.0,r.y*TILE+.05,0);else if(k%4===2&&Math.random()<.35){const bn=grp(floorGroup,tc(x),2.4,r.y*TILE+.05);add(bn,BOX,M(tier.acc),.8,1.5,.04,0,0,0);add(bn,BOX,M(0xd9a95b),.9,.08,.06,0,.76,0);add(bn,GEO.cone4,M(tier.acc),.4,.4,.04,0,-.9,0).rotation.z=Math.PI}}
   for(const [wx,ry,fx2] of [[r.x-1,Math.PI/2,r.x*TILE+.05],[r.x+r.w,-Math.PI/2,(r.x+r.w)*TILE-.05]]){let k2=ri(0,2);for(let y=r.y;y<r.y+r.h-1;y++){if(grid[gi(wx,y)]!==2){k2=0;continue}if(++k2%4===0)torchAt(fx2,2.0,tc(y),ry)}}}
  // alfombras y detalles
@@ -1009,8 +1027,9 @@ function renderShop(){const f=hero.floor,pp=20+f*6;
  hero.shop.map((it,i)=>it?`<div class="shopi"><div class="it r${it.rar}">${svg(itemIcon(it))}</div><div><b class="r${it.rar}" style="border:0">${esc(it.name)}${better(it)?' <span class="up1">▲</span>':''}</b>${RAR[it.rar].n} · ${SLN[it.slot]} · ${it.base.dmg?it.base.dmg+' daño · ':''}${it.base.armor?it.base.armor+' armadura · ':''}${it.aff.map(affTxt).join(' · ')}</div><button class="btn sm" data-buy="${i}" ${hero.gold<it.price||hero.bag.length>=24?'disabled':''}>${it.price} oro</button></div>`:'').join('');
  $('buyPot').onclick=()=>{hero.gold-=pp;hero.pots++;sfx('gold');renderShop()};$('shopL').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const it=hero.shop[+b.dataset.buy];hero.gold-=it.price;hero.bag.push(it);hero.shop[+b.dataset.buy]=null;sfx('gold');toast(it.name,'#'+RCOL[it.rar].toString(16).padStart(6,'0'));renderShop()})}
 function togglePause(){if(state==='play'){state='pause';showOv('pause');syncOpts();touchReset()}else if(state==='pause')closeOv()}
-function syncOpts(){document.querySelectorAll('#qSeg button').forEach(b=>b.classList.toggle('on',b.dataset.q===opts.q));document.querySelectorAll('#nSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.n==='1')===opts.nums));$('volIn').value=opts.vol;$('sensIn').value=opts.sens;document.querySelectorAll('#hbSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.h==='1')===opts.hb));
+function syncOpts(){document.querySelectorAll('#qSeg button').forEach(b=>b.classList.toggle('on',b.dataset.q===opts.q));document.querySelectorAll('#nSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.n==='1')===opts.nums));$('volIn').value=opts.vol;$('sensIn').value=opts.sens;document.querySelectorAll('#pxSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.p===opts.px));document.querySelectorAll('#hbSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.h==='1')===opts.hb));
  $('ctrlTxt').textContent=TOUCH?'Joystick a la izquierda para moverte. Desliza el dedo en la mitad derecha para mirar. Botones: ataque (mantén pulsado), habilidades, esquivar, poción y usar. La puntería se ajusta sola al enemigo que tengas delante.':'Ratón mirar · WASD moverse · Clic izquierdo atacar · Clic derecho o 1 habilidad 1 · 2 y 3 habilidades · Espacio esquivar · Q poción · E usar · I inventario · M mapa · Esc pausa'}
+document.querySelectorAll('#pxSeg button').forEach(b=>b.onclick=()=>{opts.px=+b.dataset.p;saveOpts();syncOpts();resize()});
 document.querySelectorAll('#qSeg button').forEach(b=>b.onclick=()=>{opts.q=b.dataset.q;saveOpts();syncOpts();resize()});
 document.querySelectorAll('#nSeg button').forEach(b=>b.onclick=()=>{opts.nums=b.dataset.n==='1';saveOpts();syncOpts()});
 document.querySelectorAll('#hbSeg button').forEach(b=>b.onclick=()=>{opts.hb=b.dataset.h==='1';saveOpts();syncOpts()});
@@ -1102,7 +1121,7 @@ function updPv(dt){pvT+=dt;const portrait=innerHeight>innerWidth;
 // ================= BUCLE PRINCIPAL =================
 const clock=new THREE.Clock();let mapT=0;
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
- if(state==='title'||state==='create'){updPv(dt);if(opts.q==='alta')pvComposer.render();else renderer.render(pvScene,pvCam);return}
+ if(state==='title'||state==='create'){updPv(dt);if(opts.q==='alta'||opts.px>0)pvComposer.render();else renderer.render(pvScene,pvCam);return}
  if(state==='loading')return;
  if(state==='play'&&P.R){if(!P.dead)updPlayer(dt);
   for(let i=enemies.length-1;i>=0;i--){updEnemy(enemies[i],dt);if(enemies[i].gone)enemies.splice(i,1)}
@@ -1112,7 +1131,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  if(P.dead&&state==='play'){}
  if(P.R&&state!=='title'){updCamera(dt);updNums(dt);updHUD();mapT-=dt;if(mapT<=0){mapT=.15;drawMap(mctx,180)}}
  if(banT>0){banT-=dt;if(banT<=0)$('banner').classList.remove('on')}
- if(opts.q==='alta')composer.render();else renderer.render(scene,camera)}
+ if(opts.q==='alta'||opts.px>0)composer.render();else renderer.render(scene,camera)}
 
 function boot(){$('loading').classList.add('hide');resize();state='title';show('title');refreshTitle();setPv('title');renderCreate()}
 resize();boot();loop();
