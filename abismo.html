@@ -38,7 +38,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 #title .sub{margin:0 0 10px;font:700 clamp(15px,2.6vw,20px) 'Cinzel',serif;color:#c9a46a}
 #title .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 #title .note{font-size:14px;color:var(--dim);margin:4px 0 0;text-align:center;max-width:520px}
-#create{justify-content:flex-end;align-items:stretch;pointer-events:none}
+#create,#slots{justify-content:flex-end;align-items:stretch;pointer-events:none}
+#slots .sheet{pointer-events:auto;width:min(440px,100%);background:linear-gradient(#17111ff2,#0e0a14f5);border:2px solid var(--line);border-radius:10px;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px #000}
+#slots h2{font:900 28px/1.05 'Cinzel',serif;margin:0;color:#f3dcaa}#slots .desc{margin:0}
+.slotlist{display:flex;flex-direction:column;gap:10px}
+.slot{display:grid;grid-template-columns:46px 1fr;gap:4px 12px;align-items:center;border:2px solid var(--line);background:#1d1526;border-radius:8px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--ink)}
+.slot.on{border-color:var(--gold);background:#2a1f33}.slot.empty{opacity:.85;border-style:dashed}
+.slot .sic{width:46px;height:46px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#0e0a14;border:2px solid var(--line)}.slot .sic svg{width:28px;height:28px;fill:currentColor}
+.slot b{font:700 17px 'Cinzel',serif;color:#f3dcaa;display:block}.slot .sl1{font-size:14px;color:var(--ink)}.slot .sl2{font-size:13px;color:var(--dim);display:block}
+.slot .sbt{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+.slot .hc{color:#ff7a5a;font-weight:700}
 #create .sheet{pointer-events:auto;width:min(430px,100%);background:linear-gradient(#17111ff2,#0e0a14f5);border:2px solid var(--line);border-radius:10px;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 40px #000}
 #create h2{font:900 28px/1.05 'Cinzel',serif;margin:0;color:#f3dcaa}
 .lbl{font-weight:800;font-size:14px;color:var(--gold);margin-bottom:6px}
@@ -195,8 +204,8 @@ input[type=range]{width:200px;accent-color:#d9a95b;height:44px}
  .eqs{flex-direction:row;flex-wrap:wrap}.eqs .es b,.eqs .es span{display:none}
  .stg{grid-template-columns:1fr}
  #mini{width:110px;height:110px}
- #create .sheet{width:100%;max-height:58vh;margin-top:auto}
- #create{align-items:flex-end}
+ #create .sheet,#slots .sheet{width:100%;max-height:58vh;margin-top:auto}
+ #create,#slots{align-items:flex-end}
  .win{padding:12px}
 }
 @media (prefers-reduced-motion:reduce){.pts{animation:none}#toasts div{animation:none}}
@@ -212,10 +221,20 @@ input[type=range]{width:200px;accent-color:#d9a95b;height:44px}
   <h1>ABISMO</h1>
   <p class="sub">Criptas sin fin</p>
   <div class="row">
-    <button class="btn pri" id="bNew">Nueva partida</button>
-    <button class="btn" id="bCont">Continuar</button>
+    <button class="btn pri" id="bCont">Continuar</button>
+    <button class="btn" id="bSlots">Partidas</button>
+    <button class="btn" id="bNew">Nueva partida</button>
   </div>
   <p class="note" id="contInfo"></p>
+</div>
+
+<div id="slots" class="screen hide">
+  <div class="sheet">
+    <h2>Elige tu partida</h2>
+    <p class="desc" id="slDesc">Tienes 4 ranuras. Cada partida guarda su propio héroe, su mundo y lo que has descubierto.</p>
+    <div id="slotList" class="slotlist"></div>
+    <div class="crow"><button class="btn" id="bSlBack">Volver</button></div>
+  </div>
 </div>
 
 <div id="create" class="screen hide">
@@ -328,7 +347,9 @@ const angLerp=(a,b,t)=>{let d=((b-a+Math.PI)%TAU+TAU)%TAU-Math.PI;return a+d*t};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TOUCH=matchMedia('(pointer:coarse)').matches;if(TOUCH)document.documentElement.classList.add('touchui');
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const SAVEK='abismo_save_v1';
+const SAVEK='abismo_save_v1',NSLOT=4,slotK=i=>'abismo_slot_'+i;let curSlot=0;
+// las partidas antiguas (una sola ranura) pasan a la primera ranura libre
+{const old=store.get(SAVEK,null);if(old){let i=0;while(i<NSLOT&&store.get(slotK(i),null))i++;if(i<NSLOT){store.set(slotK(i),old);store.set('abismo_last',i)}store.del(SAVEK)}}
 const opts=Object.assign({q:TOUCH?'baja':'alta',nums:true,vol:0.6,sens:1,hb:false,px:3},store.get('abismo_opts',{}));
 const saveOpts=()=>store.set('abismo_opts',opts);
 
@@ -652,7 +673,7 @@ function recalc(){const C=HB,W=WTY[WT()],a={};for(const k in C.base)a[k]=C.base[
   dmg:(4+dmgW)*(1+a[W.main]*.035)*(1+dmgp/100),crit:Math.min(75,5+a.des*.25+crit+(WT()==='dagas'?12:0)),armor:Math.round(armor+a.fue*.5),spd:C.spd*(1+Math.min(40,vel)/100),
   atk:W.atk/(1+a.des*.006+vel/200),ls:ls,regen:.4+reg+a.vit*.05,mpReg:3+a.int*.08,dodgeCd:.9};
  if(P.hp!=null){P.hp=Math.min(P.hp,S.maxHp);P.mp=Math.min(P.mp,S.maxMp)}}
-function save(){if(!hero||P.dead)return;hero.hp=Math.round(P.hp);hero.mp=Math.round(P.mp);if(WORLD&&floorGroup){hero.wx=P.x;hero.wz=P.z;hero.wface=P.face;hero.wexp=encExp()}store.set(SAVEK,hero)}
+function save(){if(!hero||P.dead)return;hero.hp=Math.round(P.hp);hero.mp=Math.round(P.mp);if(WORLD&&floorGroup){hero.wx=P.x;hero.wz=P.z;hero.wface=P.face;hero.wexp=encExp()}hero.ts=Date.now();store.set(slotK(curSlot),hero);store.set('abismo_last',curSlot)}
 let IID=1;
 function genItem(ilvl,boost=0,slot,minR=0,wt){slot=slot||pick(['arma','arma','armadura','casco','amuleto','anillo']);const roll=Math.random()*100/(1+boost);
  let rar=roll<1.6?4:roll<6.5?3:roll<19?2:roll<46?1:0;rar=Math.max(rar,minR);
@@ -1218,7 +1239,7 @@ function hurt(amt,src){if(P.dead||P.invuln>0||P.roll||P.dash)return;let a=amt*10
 function where(){if(WORLD)return (BIO[curBio]||BIO[0]).n;const D=DUNG[curDungeon()];return D.n+' (piso '+(hero.floor-D.f0+1)+')'}
 function die(){P.dead=true;sfx('die');P.R.flip.rotation.x=-1.4;P.R.flip.position.y=.3;hero.deaths++;$('bossbox').classList.add('hide');
  later(1.2,()=>{state='dead';unlockPtr();showOv('dead');const lost=Math.floor(hero.gold*.25);
-  if(hero.hc){$('deadTxt').textContent=`${hero.name} cayó en ${where()} con nivel ${hero.lvl} y ${hero.kills} enemigos derrotados. En modo extremo, la muerte es definitiva.`;$('bRetry').classList.add('hide');store.del(SAVEK)}
+  if(hero.hc){$('deadTxt').textContent=`${hero.name} cayó en ${where()} con nivel ${hero.lvl} y ${hero.kills} enemigos derrotados. En modo extremo, la muerte es definitiva.`;$('bRetry').classList.add('hide');store.del(slotK(curSlot))}
   else{$('deadTxt').textContent=`Pierdes ${lost} de oro. ${hero.zone==='mundo'?'Volverás a la aldea':'Volverás al inicio de este piso'} con la vida completa.`;$('bRetry').classList.remove('hide');hero.gold-=lost}})}
 const _d=new THREE.Vector3();
 function rayCyl(o,d,e){const ox=o.x-e.x,oz=o.z-e.z,a=d.x*d.x+d.z*d.z;let t0=-Infinity,t1=Infinity;
@@ -1387,7 +1408,7 @@ function updCamera(dt){const t=performance.now()/1000;let ey=1.62+(P.roll?-.4*Ma
 
 // ================= INTERFAZ =================
 let state='loading';const $hud=$('hud');
-function show(id){for(const s of ['title','create'])$(s).classList.toggle('hide',s!==id)}
+function show(id){for(const s of ['title','create','slots'])$(s).classList.toggle('hide',s!==id)}
 function showOv(id){for(const s of ['panel','shop','pause','dead','bigmap'])$(s).classList.toggle('hide',s!==id);updLockHint()}
 function hideOv(){showOv(null)}
 let toastN=0;function toast(t,c='#fff',once){const box=$('toasts');if(once&&box.lastChild&&box.lastChild.textContent===t)return;const d=document.createElement('div');d.textContent=t;d.style.color=c;box.appendChild(d);while(box.children.length>5)box.firstChild.remove();setTimeout(()=>d.remove(),3200)}
@@ -1529,13 +1550,34 @@ function nextFloor(){sfx('stairs');enterFloor(hero.floor+1)}
 function showHint(){const h=$('hint');h.innerHTML=TOUCH?'<b>Joystick</b> a la izquierda para moverte y <b>desliza</b> a la derecha para mirar. <b>Mantén</b> el botón grande para atacar. Abre cofres y habla con el buhonero con el botón de <b>usar</b>. Tienes 1 punto de habilidad: aprende la que quieras en el inventario, pestaña Habilidades.':'<b>Ratón</b> mirar · <b>WASD</b> moverse · <b>Clic</b> atacar · <b>1 2 3</b> habilidades · <b>Espacio</b> esquivar · <b>Q</b> poción · <b>E</b> usar · <b>I</b> inventario · <b>M</b> mapa. Tienes 1 punto de habilidad: aprende la que quieras en <b>I → Habilidades</b>.';h.classList.remove('hide');h.onclick=()=>h.classList.add('hide');setTimeout(()=>h.classList.add('hide'),14000)}
 function startGame(){show(null);$hud.classList.remove('hide');$('touch').classList.toggle('hide',!TOUCH);recalc();if(hero.hp!=null){P.hp=Math.min(hero.hp,S.maxHp)||S.maxHp;P.mp=hero.mp??S.maxMp}if(!(P.hp>0))P.hp=S.maxHp;if(!(P.mp>=0))P.mp=S.maxMp;P.dead=false;P.buff={};buildPlayer();buildSkillUI();hudCache={};if(hero.zone==='mazmorra')enterFloor(hero.floor);else enterWorld()}
 function toTitle(){unlockPtr();state='title';$('xh').classList.add('hide');$('lockHint').classList.add('hide');$hud.classList.add('hide');$('touch').classList.add('hide');clearFloor();if(P.R){scene.remove(P.R.root);P.R=null}show('title');refreshTitle();setPv('title')}
-function refreshTitle(){const s=store.get(SAVEK,null);$('bCont').classList.toggle('hide',!s);$('contInfo').textContent=s?`Partida guardada: ${s.name}, nivel ${s.lvl}, ${s.zone==='mazmorra'?'piso '+s.floor:'en la superficie'}.`:'Sin clases: hazte la build que quieras, explora un mundo abierto y adéntrate en sus mazmorras.'}
-$('bNew').onclick=()=>{initAudio();sfx('ui');state='create';show('create');$('ovWarn').classList.toggle('hide',!store.get(SAVEK,null));setPv('create');renderCreate()};
-$('bCont').onclick=()=>{initAudio();const s=store.get(SAVEK,null);if(!s)return;hero=s;migrate(hero);startGame()}
+const slotGet=i=>store.get(slotK(i),null);
+function lastSlot(){let b=-1,bt=-1;const l=store.get('abismo_last',-1);if(slotGet(l))return l;for(let i=0;i<NSLOT;i++){const s=slotGet(i);if(s&&(s.ts||0)>bt){bt=s.ts||0;b=i}}return b}
+function ago(t){if(!t)return '';const m=Math.round((Date.now()-t)/60000);return m<1?'hace un momento':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'}
+const slotWhere=s=>s.zone==='mazmorra'?(DUNG.slice().reverse().find(D=>s.floor>=D.f0)||DUNG[0]).n+', piso '+s.floor:'Superficie';
+let slSel=0,slDel=-1;
+function openSlots(){initAudio();sfx('ui');state='slots';show('slots');$('slDesc').textContent='Tienes 4 ranuras. Cada partida guarda su propio héroe, su mundo y lo que has descubierto.';const l=lastSlot();slSel=l>=0?l:0;slDel=-1;renderSlots()}
+function renderSlots(){let h='';for(let i=0;i<NSLOT;i++){const s=slotGet(i),on=i===slSel?' on':'';
+  if(!s){h+=`<div class="slot empty${on}" data-sl="${i}" role="button" tabindex="0"><div class="sic">+</div><div><b>Ranura ${i+1}</b><span class="sl2">Vacía</span></div><div class="sbt"><button class="btn sm pri" data-new="${i}">Nueva partida</button></div></div>`;continue}
+  const wt=(s.eq&&s.eq.arma&&s.eq.arma.wt)||'espada',W=WTY[wt]||WTY.espada,nd=(s.wd||[]).length,rel=(s.wdone||[]).filter(x=>x.startsWith('cumbre')).length;
+  h+=`<div class="slot${on}" data-sl="${i}" role="button" tabindex="0"><div class="sic">${svg(wt)}</div><div><b>${esc(s.name)}</b><span class="sl1">Nivel ${s.lvl} · ${W.n} · ${esc(slotWhere(s))}</span>
+   <span class="sl2">${(DIFF[s.diff]||DIFF.normal).n}${s.hc?' · <span class="hc">Extremo</span>':''} · ${s.gold} oro · ${nd} lugares · ${rel} reliquias${s.ts?' · '+ago(s.ts):''}</span></div>
+   <div class="sbt"><button class="btn sm" data-del="${i}">${slDel===i?'¿Borrar de verdad?':'Borrar'}</button><button class="btn sm pri" data-play="${i}">Jugar</button></div></div>`}
+ $('slotList').innerHTML=h;
+ $('slotList').querySelectorAll('[data-sl]').forEach(c=>c.onclick=e=>{if(e.target.closest('button'))return;const i=+c.dataset.sl;if(slSel!==i){slSel=i;slDel=-1;sfx('ui');renderSlots()}});
+ $('slotList').querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>playSlot(+b.dataset.play));
+ $('slotList').querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>newInSlot(+b.dataset.new));
+ $('slotList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.del;if(slDel===i){store.del(slotK(i));slDel=-1;sfx('die')}else{slDel=i;sfx('ui')}slSel=i;renderSlots()});
+ const s=slotGet(slSel);pvSel=s?{look:s.look||Object.assign({},LOOK_DEF,{color:s.color||LOOK_DEF.color}),wt:(s.eq&&s.eq.arma&&s.eq.arma.wt)||'espada',empty:false}:{empty:true};setPv('create')}
+function playSlot(i){const s=slotGet(i);if(!s)return;initAudio();curSlot=i;hero=s;migrate(hero);pvSel=null;startGame()}
+function newInSlot(i){initAudio();sfx('ui');curSlot=i;pvSel=null;state='create';show('create');$('ovWarn').classList.add('hide');setPv('create');renderCreate()}
+function refreshTitle(){const l=lastSlot(),s=l>=0?slotGet(l):null;$('bCont').classList.toggle('hide',!s);$('bSlots').classList.toggle('pri',!s);$('contInfo').textContent=s?`Última partida: ${s.name}, nivel ${s.lvl}, ${s.zone==='mazmorra'?'piso '+s.floor:'en la superficie'}.`:'Sin clases: hazte la build que quieras, explora un mundo abierto y adéntrate en sus mazmorras.'}
+$('bNew').onclick=()=>{let i=0;while(i<NSLOT&&slotGet(i))i++;if(i>=NSLOT){openSlots();$('slDesc').innerHTML='<b style="color:#ffb070">Las 4 ranuras están ocupadas: borra una partida para empezar otra.</b>';return}newInSlot(i)};
+$('bSlots').onclick=openSlots;$('bSlBack').onclick=()=>{sfx('ui');pvSel=null;state='title';show('title');refreshTitle();setPv('title')};
+$('bCont').onclick=()=>{const l=lastSlot();if(l>=0)playSlot(l)}
 function migrate(h){h.shop=h.shop||null;if(!h.zone){h.zone='mundo';h.dprog={};h.cleared={};DUNG.forEach((D,i)=>{if(h.best>=D.f0)h.dprog[i]=Math.min(h.best,D.endless?h.best:D.f0+3);if(!D.endless&&h.best>D.f0+3)h.cleared[i]=1})}h.dprog=h.dprog||{};h.cleared=h.cleared||{};h.wopen=h.wopen||[];h.wd=h.wd||[];h.wdone=h.wdone||[];h.wrev=h.wrev||[];h.seed=h.seed||ri(1,1e9);
  if(!h.bar){const ow=WCLS[h.cls]||'espada',old={guerrero:['torbellino','carga','grito'],arcanista:['fuego','hielo','meteoro'],cazador:['multi','trampa','lluvia']}[h.cls]||[];h.bar=[0,1,2].map(i=>h.skills[old[i]]?old[i]:null);for(const it of [...Object.values(h.eq),...h.bag])if(it&&it.slot==='arma'&&!it.wt)it.wt=ow;delete h.cls}
  if(!h.look)h.look=Object.assign({},LOOK_DEF,{color:h.color||LOOK_DEF.color})};
-$('bBack').onclick=()=>{sfx('ui');state='title';show('title');setPv('title')};
+$('bBack').onclick=()=>{openSlots()};
 // creación
 const COLORS=['#c0392b','#2e6fd6','#2f9e5a','#8e44ad','#d4a017','#e8e8e8'];let cr={wt:'espada',look:Object.assign({},LOOK_DEF),diff:'normal'};
 function renderCreate(){$('clsRow').innerHTML=Object.entries(WTY).map(([k,W])=>`<button class="cls ${cr.wt===k?'on':''}" data-c="${k}">${svg(k)}${W.n}</button>`).join('');
@@ -1548,7 +1590,7 @@ function renderCreate(){$('clsRow').innerHTML=Object.entries(WTY).map(([k,W])=>`
  $('clsRow').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cr.wt=b.dataset.c;sfx('ui');renderCreate();setPv('create')});
  $('diffSeg').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{cr.diff=b.dataset.d;sfx('ui');renderCreate()})}
 $('bRand').onclick=()=>{for(const [k,O] of Object.entries(LOOK_OPT))cr.look[k]=O.sw?pick(O.sw):pick(O.seg)[0];sfx('ui');renderCreate();setPv('create')};
-$('bStart').onclick=()=>{initAudio();sfx('stairs');const name=($('nameIn').value.trim()||'Sin nombre').slice(0,16);newHero(name,cr.wt,cr.look,cr.diff,$('hcIn').checked);store.set(SAVEK,hero);startGame()};
+$('bStart').onclick=()=>{initAudio();sfx('stairs');const name=($('nameIn').value.trim()||'Sin nombre').slice(0,16);newHero(name,cr.wt,cr.look,cr.diff,$('hcIn').checked);save();startGame()};
 
 // ================= ESCENA DE PRESENTACIÓN =================
 pvScene.add(new THREE.HemisphereLight(0x8a7bb0,0x1a1020,1.2));
@@ -1560,10 +1602,11 @@ const pvKey=new THREE.PointLight(0xc8b8ff,14,12,1.2);pvKey.position.set(0,3.5,5)
  for(const sx of [-1,1]){const p=grp(g,sx*3.6,0,-1.5);for(let l=0;l<5;l++)add(p,BOX,M(l%2?0x5d5366:0x6a6075),1.1,.85,1.1,rand(-.04,.04),.42+l*.85,0);add(p,GEO.cone6,G(0xff8a3d,3),.2,.5,.2,sx*-.3,4.6,.4);add(p,GEO.cone6,G(0xfff0b0,3),.1,.3,.1,sx*-.3,4.55,.4);add(p,BOX,M(0x2a2228),.3,.2,.3,sx*-.3,4.3,.4)}
  const arch=grp(g,0,0,-4.5);for(let x=-5;x<=5;x++)for(let y=0;y<4;y++)if(Math.abs(x)>1||y===3)add(arch,BOX,M((x+y)%2?0x5d5366:0x534a5c),1.98,1.4,1.2,x*2,.7+y*1.4,0);
  add(arch,BOX,M(0x8a2030),1.4,2.4,.05,-4,2.6,.62);add(arch,BOX,M(0x8a2030),1.4,2.4,.05,4,2.6,.62);add(arch,GEO.plane,G(0x3a1a5a,1),3.8,4.2,1,0,2.1,-.3)}
-const pvHeroes={};let pvMode='title',pvT=0;
+const pvHeroes={};let pvMode='title',pvT=0,pvSel=null;
 function setPv(mode){pvMode=mode;for(const k in pvHeroes){pvScene.remove(pvHeroes[k].root)}
  if(mode==='title'){[['guerrero','#c0392b',-1.7],['arcanista','#2e6fd6',0],['cazador','#2f9e5a',1.7]].forEach(([c,col,x])=>{const R=heroRig(c,new THREE.Color(col).getHex(),c==='guerrero'?0xffd84a:null);R.root.position.set(x,.42,x===0?-.3:0);R.root.rotation.y=-x*.25;pvScene.add(R.root);pvHeroes[c]=R})}
- else{const R=lookRig(cr.look,cr.wt,null);R.root.position.set(0,.42,0);pvScene.add(R.root);pvHeroes.one=R}setPvOffset()}
+ else if(pvSel&&pvSel.empty){}
+ else{const R=lookRig(pvSel?pvSel.look:cr.look,pvSel?pvSel.wt:cr.wt,null);R.root.position.set(0,.42,0);pvScene.add(R.root);pvHeroes.one=R}setPvOffset()}
 function setPvOffset(){const w=innerWidth,h=innerHeight;pvCam.clearViewOffset();if(pvMode==='create'){if(w>700)pvCam.setViewOffset(w,h,Math.min(215,w*.22),0,w,h);else pvCam.setViewOffset(w,h,0,h*.17,w,h)}else{if(h>w)pvCam.setViewOffset(w,h,0,h*.08,w,h)}pvCam.updateProjectionMatrix()}
 function updPv(dt){pvT+=dt;const portrait=innerHeight>innerWidth;
  if(pvMode==='title'){pvCam.position.set(Math.sin(pvT*.15)*.6,2.3,portrait?11:7.8);pvCam.lookAt(0,1.3,0)}else{pvCam.position.set(0,1.9,portrait?8.2:5.6);pvCam.lookAt(0,1.2,0)}
@@ -1574,7 +1617,7 @@ function updPv(dt){pvT+=dt;const portrait=innerHeight>innerWidth;
 // ================= BUCLE PRINCIPAL =================
 const clock=new THREE.Clock();let mapT=0;
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);
- if(state==='title'||state==='create'){updPv(dt);if(opts.q==='alta'||opts.px>0)pvComposer.render();else renderer.render(pvScene,pvCam);return}
+ if(state==='title'||state==='create'||state==='slots'){updPv(dt);if(opts.q==='alta'||opts.px>0)pvComposer.render();else renderer.render(pvScene,pvCam);return}
  if(state==='loading')return;
  if(state==='play'&&P.R){if(!P.dead)updPlayer(dt);
   for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(WORLD&&!e.dead){const far=Math.hypot(e.x-P.x,e.z-P.z)>(opts.q==='baja'?48:62);e.R.root.visible=!far;if(far){e.hb.visible=false;continue}}updEnemy(e,dt);if(e.gone)enemies.splice(i,1)}
