@@ -338,6 +338,8 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // ================= UTILIDADES =================
 const $=id=>document.getElementById(id);
@@ -379,6 +381,10 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07050b);scene.fog=new THREE.Fog(0x07050b,4,30);
 const camera=new THREE.PerspectiveCamera(72,1,.05,80);camera.rotation.order='YXZ';scene.add(camera);
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+function mkAO(sc,cam){const p=new GTAOPass(sc,cam,innerWidth,innerHeight);p.updateGtaoMaterial({radius:.55,distanceExponent:1.4,thickness:1.2,scale:1.5,samples:12});p.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:5,rings:2,samples:16});p.blendIntensity=1;
+ // sin brillos, partículas, cristales ni las armas de la vista en primera persona
+ p.overrideVisibility=function(){const c=this._visibilityCache;this.scene.traverse(o=>{c.set(o,o.visible);if(o.isPoints||o.isLine||o===vm||o===parts)o.visible=false;else if(o.isMesh){const m=o.material;if(m&&(m.transparent||m.isMeshBasicMaterial||m.colorWrite===false))o.visible=false}})};return p}
+const gtao=mkAO(scene,camera);composer.addPass(gtao);
 const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.55,.45,.92);composer.addPass(bloom);composer.addPass(new OutputPass());
 // tramado tipo consola: reduce colores con una matriz Bayer 4x4 y oscurece los bordes
 const DITHER={uniforms:{tDiffuse:{value:null},res:{value:new THREE.Vector2(320,180)},lv:{value:14}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
@@ -386,8 +392,8 @@ const DITHER={uniforms:{tDiffuse:{value:null},res:{value:new THREE.Vector2(320,1
 const dither=new ShaderPass(DITHER);composer.addPass(dither);
 const pvScene=new THREE.Scene();pvScene.background=new THREE.Color(0x0b0810);pvScene.fog=new THREE.Fog(0x0b0810,9,22);
 const pvCam=new THREE.PerspectiveCamera(35,1,.1,60);
-const pvComposer=new EffectComposer(renderer);pvComposer.addPass(new RenderPass(pvScene,pvCam));const pvBloom=new UnrealBloomPass(new THREE.Vector2(256,256),.5,.4,.85);pvComposer.addPass(pvBloom);pvComposer.addPass(new OutputPass());const pvDither=new ShaderPass(DITHER);pvDither.uniforms=dither.uniforms;pvDither.material.uniforms=dither.uniforms;pvComposer.addPass(pvDither);
-function resize(){const w=innerWidth,h=innerHeight,pr=opts.px>0?1/opts.px:Math.min(devicePixelRatio,opts.q==='alta'?2:1.2);canvas.classList.toggle('px',opts.px>0);dither.enabled=pvDither.enabled=opts.px>0;bloom.enabled=pvBloom.enabled=opts.q==='alta';dither.uniforms.res.value.set(Math.round(w*pr),Math.round(h*pr));dither.uniforms.lv.value=opts.px>=4?9:opts.px===3?12:16;renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);pvComposer.setPixelRatio(pr);pvComposer.setSize(w,h);camera.aspect=w/h;camera.fov=w>=h?72:clamp(2*Math.atan(Math.tan(36*Math.PI/180)*h/w)*180/Math.PI,72,100);camera.updateProjectionMatrix();pvCam.aspect=w/h;setPvOffset()}
+const pvComposer=new EffectComposer(renderer);pvComposer.addPass(new RenderPass(pvScene,pvCam));const pvAO=mkAO(pvScene,pvCam);pvComposer.addPass(pvAO);const pvBloom=new UnrealBloomPass(new THREE.Vector2(256,256),.5,.4,.85);pvComposer.addPass(pvBloom);pvComposer.addPass(new OutputPass());const pvDither=new ShaderPass(DITHER);pvDither.uniforms=dither.uniforms;pvDither.material.uniforms=dither.uniforms;pvComposer.addPass(pvDither);
+function resize(){const w=innerWidth,h=innerHeight,pr=opts.px>0?1/opts.px:Math.min(devicePixelRatio,opts.q==='alta'?2:1.2);canvas.classList.toggle('px',opts.px>0);dither.enabled=pvDither.enabled=opts.px>0;bloom.enabled=pvBloom.enabled=gtao.enabled=pvAO.enabled=opts.q==='alta';dither.uniforms.res.value.set(Math.round(w*pr),Math.round(h*pr));dither.uniforms.lv.value=opts.px>=4?9:opts.px===3?12:16;renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);pvComposer.setPixelRatio(pr);pvComposer.setSize(w,h);camera.aspect=w/h;camera.fov=w>=h?72:clamp(2*Math.atan(Math.tan(36*Math.PI/180)*h/w)*180/Math.PI,72,100);camera.updateProjectionMatrix();pvCam.aspect=w/h;setPvOffset()}
 addEventListener('resize',resize);
 
 const hemi=new THREE.HemisphereLight(0x8a7bb0,0x1a1020,1.45);scene.add(hemi);
@@ -404,11 +410,11 @@ function flashL(x,z,color,int=60,dur=.25){fxL.position.set(x,2.2+GY(x,z),z);fxL.
 const MC={};
 function M(c,extra){const k=c+'|'+(extra?JSON.stringify(extra):'');return MC[k]||(MC[k]=new THREE.MeshLambertMaterial(Object.assign({color:c,flatShading:true},extra||{})))}
 function G(c,i=2){const k='g'+c+'|'+i;return MC[k]||(MC[k]=new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i)}))}
-const BOX=new THREE.BoxGeometry(1,1,1);
-const GEO={tr:new THREE.CylinderGeometry(.6,1,1,7),cone8:new THREE.ConeGeometry(1,1,8),cyl6:new THREE.CylinderGeometry(1,1,1,6),cyl8:new THREE.CylinderGeometry(1,1,1,8),robe:new THREE.CylinderGeometry(.55,1,1,7),cone4:new THREE.ConeGeometry(1,1,4),cone6:new THREE.ConeGeometry(1,1,6),
- ico:new THREE.IcosahedronGeometry(1,0),ico1:new THREE.IcosahedronGeometry(1,1),oct:new THREE.OctahedronGeometry(1,0),dod:new THREE.DodecahedronGeometry(1,0),sph:new THREE.SphereGeometry(1,8,6),
+const BOX=new THREE.BoxGeometry(1,1,1),RBOX=new RoundedBoxGeometry(1,1,1,3,.2);
+const GEO={tr:new THREE.CylinderGeometry(.6,1,1,10),cone8:new THREE.ConeGeometry(1,1,8),cyl6:new THREE.CylinderGeometry(1,1,1,6),cyl8:new THREE.CylinderGeometry(1,1,1,14),robe:new THREE.CylinderGeometry(.55,1,1,14),cone4:new THREE.ConeGeometry(1,1,4),cone6:new THREE.ConeGeometry(1,1,6),
+ ico:new THREE.IcosahedronGeometry(1,0),ico1:new THREE.IcosahedronGeometry(1,1),oct:new THREE.OctahedronGeometry(1,0),dod:new THREE.DodecahedronGeometry(1,0),sph:new THREE.SphereGeometry(1,16,12),
  ring:new THREE.RingGeometry(.9,1,40),hbc:new THREE.CylinderGeometry(1,1,1,14,1,true),disc:new THREE.CircleGeometry(1,40),plane:new THREE.PlaneGeometry(1,1),bowArc:new THREE.TorusGeometry(.5,.035,4,10,Math.PI)};
-function add(p,geo,mat,sx,sy,sz,x=0,y=0,z=0){if(p&&p===floorGroup&&WORLD&&hm)y+=ghAt(x,z);const m=new THREE.Mesh(geo,mat);m.scale.set(sx,sy,sz);m.position.set(x,y,z);p.add(m);return m}
+function add(p,geo,mat,sx,sy,sz,x=0,y=0,z=0){if(p&&p===floorGroup&&WORLD&&hm)y+=ghAt(x,z);if(geo===BOX&&Math.max(sx,sy,sz)<1.7&&!(mat&&mat.isMeshBasicMaterial))geo=RBOX;const m=new THREE.Mesh(geo,mat);m.scale.set(sx,sy,sz);m.position.set(x,y,z);p.add(m);return m}
 function grp(p,x=0,y=0,z=0){if(p&&p===floorGroup&&WORLD&&hm)y+=ghAt(x,z);const g=new THREE.Group();g.position.set(x,y,z);if(p)p.add(g);return g}
 const shTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.7)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const shMat=new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false});
@@ -458,7 +464,7 @@ function updNums(dt){const W=innerWidth,H=innerHeight;for(let i=DN.length-1;i>=0
 // ================= MODELOS =================
 function humanoid(o){
  // figura con proporciones de adulto (~1,85 m): cuello, codos, rodillas, manos y pies; la cabeza se dibuja a escala 0,72
- const R={mats:[],kind:'hum',restL:o.restL??-.15,restR:o.restR??-.2};const mm=c=>{const m=new THREE.MeshLambertMaterial({color:c,flatShading:true});R.mats.push(m);return m};
+ const R={mats:[],kind:'hum',restL:o.restL??-.15,restR:o.restR??-.2};const mm=c=>{const m=new THREE.MeshLambertMaterial({color:c});R.mats.push(m);return m};
  const root=R.root=new THREE.Group(),flip=R.flip=grp(root,0,.85,0),body=R.body=grp(flip,0,-.85,0);body.scale.setScalar(o.scale||1);R.baseY=.85;
  const th=o.thin,skel=th&&o.head==='skull',skin=mm(o.skin),cloth=mm(o.torso),legs=mm(o.legs||o.torso),arm=mm(o.arms||o.torso),dark=mm(o.dark||0x1a1418),trim=mm(o.trim||0xb08a4a);
  const sk2=mm(new THREE.Color(o.skin).multiplyScalar(.82).getHex());
@@ -550,7 +556,7 @@ function heroRig(cls,color,glow){
  return humanoid({skin:0xd9a07a,torso:0x4a5a3a,legs:0x3a2f25,arms:0x5a4a3a,head:'hood',hood:color,cape:color,weapon:'arco',wglow:glow,trim:0x8a6a3a})}
 function slimeRig(color){const R={mats:[],kind:'slime'};const m=new THREE.MeshPhongMaterial({color,flatShading:false,shininess:90,specular:0x666666,transparent:true,opacity:.78,emissive:new THREE.Color(color).multiplyScalar(.15)});R.mats.push(m);R.emBase=new THREE.Color(color).multiplyScalar(.15);
  R.root=new THREE.Group();R.flip=grp(R.root,0,0,0);R.body=grp(R.flip);R.blobM=add(R.body,GEO.sph,m,.6,.5,.6,0,.45,0);R.blobM.renderOrder=2;add(R.body,GEO.ico1,M(new THREE.Color(color).multiplyScalar(.45).getHex()),.24,.22,.24,0,.4,-.05);for(let i=0;i<5;i++)add(R.body,GEO.sph,M(new THREE.Color(color).lerp(new THREE.Color(0xffffff),.5).getHex()),.04,.04,.04,rand(-.3,.3),rand(.2,.7),rand(-.3,.25));for(const x of [-.16,.16]){add(R.body,GEO.sph,M(0xf4f4f0),.08,.09,.04,x,.62,.5);add(R.body,GEO.sph,M(0x101010),.04,.05,.03,x,.61,.535)}add(R.body,GEO.sph,M(0xffffff,{transparent:true,opacity:.45}),.12,.08,.06,-.22,.78,.32);R.shadow=blob(R.root,.55);return R}
-function batRig(){const R={mats:[],kind:'bat'};const m=new THREE.MeshLambertMaterial({color:0x3a2a40,flatShading:true}),mb=new THREE.MeshLambertMaterial({color:0x5a3a4a,side:THREE.DoubleSide,transparent:true,opacity:.9});R.mats.push(m,mb);
+function batRig(){const R={mats:[],kind:'bat'};const m=new THREE.MeshLambertMaterial({color:0x3a2a40}),mb=new THREE.MeshLambertMaterial({color:0x5a3a4a,side:THREE.DoubleSide,transparent:true,opacity:.9});R.mats.push(m,mb);
  R.root=new THREE.Group();R.flip=grp(R.root,0,1.3,0);R.body=grp(R.flip);add(R.body,GEO.sph,m,.16,.15,.22);add(R.body,GEO.sph,m,.13,.12,.12,0,.08,.2);add(R.body,BOX,M(0x2a1a20),.06,.05,.06,0,.05,.32);
  for(const x of [-.07,.07]){add(R.body,GEO.cone4,m,.05,.16,.04,x,.24,.18);add(R.body,BOX,G(0xff3020,3),.04,.035,.02,x*.8,.11,.31);add(R.body,GEO.cone4,M(0xf4f0e0),.012,.04,.012,x*.4,.0,.32).rotation.x=Math.PI}
  for(const x of [-.06,.06])add(R.body,BOX,m,.03,.03,.14,x,-.1,-.16);
@@ -1030,17 +1036,17 @@ function buildWorld(){seeded(hero.seed+7,()=>{
  const put=(name,geo,mat,x,y,z,sx,sy,sz,ry,col)=>{(bat[name]||(bat[name]={geo,mat,l:[]})).l.push([x,y,z,sx,sy,sz,ry||0,col])};
  const own=m=>{m.userData.own=1;return m};
  const grassM=own(new THREE.MeshLambertMaterial({color:0xffffff,map:TEX.grass})),stoneM=own(new THREE.MeshLambertMaterial({color:0xffffff,map:TEX.floor})),
-  woodM=own(new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true})),leafM=own(new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,map:TEX.grass})),
+  woodM=own(new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true})),leafM=own(new THREE.MeshLambertMaterial({color:0xffffff,map:TEX.grass})),
   rockM=own(new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true})),mtnM=own(new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,map:TEX.wall})),
   glowM=own(new THREE.MeshBasicMaterial({color:0xffffff})),waterM=own(new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x0a2a4a}));
- const nz=mkNoise(hero.seed%613+11);
+ const nz=mkNoise(hero.seed%613+11),LEAF=opts.q==='baja'?GEO.ico:GEO.ico1;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=gi(x,y),v=grid[k],b=wbio[k],B=BIO[b],X=tc(x),Z=tc(y),K=wkind[k];
   if(v===4){put('water',BOX,waterM,X,(wsites.lakeLv[wsites.wlake[k]]??-.2)-.1,Z,TILE,.1,TILE,0,_c.set(0x3a7ac0).multiplyScalar(rand(.92,1.05)).getHex());continue}
   const n=nz(x*.15,y*.15);
-  if(wroad[k]===2)put('stone',BOX,stoneM,X,ghAt(X,Z)-.12,Z,TILE,.3,TILE,0,_c.set(0xb0a898).multiplyScalar(rand(.85,1.08)).getHex());
+  if(wroad[k]===2){put('stone',BOX,stoneM,X,ghAt(X,Z)-.2,Z,TILE,.3,TILE,0,_c.set(0x6a645a).getHex());for(const [ox,oz] of [[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]]){const cx=X+ox+rand(-.06,.06),cz=Z+oz+rand(-.06,.06);put('cobble',RBOX,rockM,cx,ghAt(cx,cz)-.04,cz,rand(.78,.92),rand(.16,.24),rand(.78,.92),rand(-.25,.25),_c.set(0xb0a898).multiplyScalar(rand(.78,1.1)).getHex())}}
   if(v===1&&!wroad[k]&&Math.random()<(b===2?.02:.08)){const fx=X+rand(-.8,.8),fz=Z+rand(-.8,.8),fy=ghAt(fx,fz);if(Math.random()<.7)put('tuft',BOX,leafM,fx,.12+fy,fz,.12,rand(.2,.4),.12,rand(0,3),_c.set(B.leaf).multiplyScalar(1.3).getHex());else put('flower',BOX,glowM,fx,.12+fy,fz,.12,.12,.12,0,pick([0xffe060,0xff8aa0,0xffffff,0xa0b8ff]))}
   if(v!==2&&v!==5)continue;const ox=X+rand(-.3,.3),oz=Z+rand(-.3,.3),s=rand(.85,1.2),ry=rand(0,TAU),gy=ghAt(ox,oz)-.05;
-  if(K===1){put('trunkc',GEO.tr,woodM,ox,gy+1.1*s,oz,.26*s,2.2*s,.26*s,ry,0x6a4a2a);put('trunk',BOX,woodM,ox+.35*s,gy+2*s,oz,.6*s,.12,.12,ry,0x5a3a22);const lc=_c.set(B.leaf).multiplyScalar(rand(.85,1.15)).getHex();put('leaf',GEO.ico,leafM,ox,gy+2.9*s,oz,1.25*s,1.05*s,1.25*s,ry,lc);for(let i=0;i<3;i++){const a=ry+i*2.1;put('leaf',GEO.ico,leafM,ox+Math.cos(a)*.6*s,gy+(2.5+i*.25)*s,oz+Math.sin(a)*.6*s,.85*s,.75*s,.85*s,a,_c.set(lc).multiplyScalar(rand(.85,1.12)).getHex())}put('leaf',GEO.ico,leafM,ox,gy+3.7*s,oz,.8*s,.7*s,.8*s,ry,_c.set(lc).multiplyScalar(1.1).getHex());setOb(k,ox,oz,.3*s,2*s,1.15*s,1.8*s,4.3*s)}
+  if(K===1){put('trunkc',GEO.tr,woodM,ox,gy+1.1*s,oz,.26*s,2.2*s,.26*s,ry,0x6a4a2a);put('trunk',BOX,woodM,ox+.35*s,gy+2*s,oz,.6*s,.12,.12,ry,0x5a3a22);const lc=_c.set(B.leaf).multiplyScalar(rand(.85,1.15)).getHex();put('leaf',LEAF,leafM,ox,gy+2.9*s,oz,1.25*s,1.05*s,1.25*s,ry,lc);for(let i=0;i<3;i++){const a=ry+i*2.1;put('leaf',LEAF,leafM,ox+Math.cos(a)*.6*s,gy+(2.5+i*.25)*s,oz+Math.sin(a)*.6*s,.85*s,.75*s,.85*s,a,_c.set(lc).multiplyScalar(rand(.85,1.12)).getHex())}put('leaf',LEAF,leafM,ox,gy+3.7*s,oz,.8*s,.7*s,.8*s,ry,_c.set(lc).multiplyScalar(1.1).getHex());setOb(k,ox,oz,.3*s,2*s,1.15*s,1.8*s,4.3*s)}
   else if(K===2){put('trunkc',GEO.tr,woodM,ox,gy+.9,oz,.2,1.8,.2,ry,0x5a3a22);const lc=_c.set(B.leaf).multiplyScalar(rand(.85,1.1)).getHex();put('pine',GEO.cone8,leafM,ox,gy+1.9*s,oz,1.35*s,1.6*s,1.35*s,ry,lc);put('pine',GEO.cone8,leafM,ox,gy+2.9*s,oz,1.05*s,1.5*s,1.05*s,ry+.3,_c.set(lc).multiplyScalar(1.08).getHex());put('pine',GEO.cone8,leafM,ox,gy+3.9*s,oz,.7*s,1.4*s,.7*s,ry,b===2?0xe8f0f8:lc);setOb(k,ox,oz,.26,1.4,.85*s,1.2*s,4.3*s)}
   else if(K===3){const sx=rand(.8,1.15),sy=rand(.6,1.1),sz=rand(.8,1.15);put('rock',GEO.dod,rockM,ox,gy+.4,oz,sx,sy,sz,ry,_c.set(B.rock).multiplyScalar(rand(.8,1.15)).getHex());setOb(k,ox,oz,Math.max(sx,sz)*.82,.4+sy*.85)}
   else if(K===4){put('trunk',BOX,woodM,ox,gy+1.3*s,oz,.3,2.6*s,.3,ry,0x3a2a22);put('trunk',BOX,woodM,ox+.35,gy+2.1*s,oz,.7,.14,.14,ry,0x3a2a22);put('trunk',BOX,woodM,ox-.25,gy+1.6*s,oz+.1,.14,.14,.6,ry,0x3a2a22);setOb(k,ox,oz,.2,2.6*s)}
@@ -1052,7 +1058,7 @@ function buildWorld(){seeded(hero.seed+7,()=>{
    const cs=[tcol(i-1,j-1),tcol(i,j-1),tcol(i-1,j),tcol(i,j)];const road=cs.find(c=>c===0xa08458||c===0xa09888);_c.set(road&&cs.filter(c=>c===road).length>=2?road:cs[3]);
    const snow=h>9||(h>6&&wbio[gi(clamp(i,0,N-1),clamp(j,0,N-1))]===2);if(snow)_c.set(0xeef2f8);_c.multiplyScalar(.82+nz2(i*.2,j*.2)*.3+clamp(h*.02,-.1,.12));col[v*3]=_c.r;col[v*3+1]=_c.g;col[v*3+2]=_c.b}
   geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();const gt=TEX.grass.clone();gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.needsUpdate=true;
-  const gm=new THREE.Mesh(geo,own(new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,map:gt,flatShading:true})));gm.userData.ownGeo=1;gm.receiveShadow=true;floorGroup.add(gm)}
+  const gm=new THREE.Mesh(geo,own(new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,map:gt})));gm.userData.ownGeo=1;gm.receiveShadow=true;floorGroup.add(gm)}
  for(const k in bat){const B=bat[k],m=new THREE.InstancedMesh(B.geo,B.mat,B.l.length);B.l.forEach((r,i)=>{ob.position.set(r[0],r[1],r[2]);ob.rotation.set(0,r[6],0);ob.scale.set(r[3],r[4],r[5]);ob.updateMatrix();m.setMatrixAt(i,ob.matrix);_c.set(r[7]);m.setColorAt(i,_c)});
   m.instanceMatrix.needsUpdate=true;if(k!=='water'&&k!=='flower'&&k!=='tuft'){m.castShadow=true;m.receiveShadow=true}floorGroup.add(m)}
  buildVillage();for(const s of wsites)buildSite(s);for(const p of pois)buildPoi(p);floorGroup.children.forEach(c=>{if(!c.isInstancedMesh&&c!==floorGroup.children[0])castAll(c)});
@@ -1209,7 +1215,7 @@ function enterWorld(fromD){state='trans';fade.style.opacity=1;setTimeout(()=>{cl
  AREA_LV=lvAt(P.x,P.z);populateWorld();$('bossbox').classList.add('hide');updFlow();save();state='play';updLockHint();fade.style.opacity=0;
  if(fromD!=null&&hero.cleared[fromD])later(2.8,()=>toast('Mazmorra completada: '+DUNG[fromD].n,'#ffd070'));
  if(hero.kills===0&&fromD==null)showHint()},480)}
-function wolfRig(col){const R={mats:[],kind:'wolf'};const C=new THREE.Color(col),mk=c=>{const m=new THREE.MeshLambertMaterial({color:c,flatShading:true});R.mats.push(m);return m};
+function wolfRig(col){const R={mats:[],kind:'wolf'};const C=new THREE.Color(col),mk=c=>{const m=new THREE.MeshLambertMaterial({color:c});R.mats.push(m);return m};
  const m=mk(col),dk=mk(C.clone().multiplyScalar(.58).getHex()),lt=mk(C.clone().lerp(new THREE.Color(0xf4efe6),.45).getHex()),nose=M(0x141010);
  R.root=new THREE.Group();R.flip=grp(R.root,0,0,0);R.body=grp(R.flip,0,0,0);const B=R.body;
  add(B,GEO.cyl8,m,.23,.48,.27,0,.8,.25).rotation.x=Math.PI/2;add(B,GEO.cyl8,m,.17,.48,.19,0,.79,-.2).rotation.x=Math.PI/2;add(B,GEO.sph,m,.19,.2,.2,0,.8,-.42);
