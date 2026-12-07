@@ -1031,7 +1031,8 @@ function tele(x,z,r,dur,color){const g=grp(floorGroup,x,.07,z);const ring=add(g,
  for(const m of [ring,disc]){m.userData.own=1}fx.push({t:0,dur,g,upd:(k)=>{disc.scale.set(r*k,r*k,1)}})}
 function teleLine(x,z,ang,len,dur){const g=grp(floorGroup,x,.07,z);g.rotation.y=ang;const m=add(g,GEO.plane,addMat(0xff3020,1.2,.45),2.2,len,1,0,0,len/2);m.rotation.x=-Math.PI/2;m.userData.own=1;fx.push({t:0,dur,g,upd:k=>{m.material.opacity=.25+.4*k}})}
 function shock(x,z,r,color){const g=grp(floorGroup,x,.3,z);const m=add(g,GEO.ring,addMat(color,1.8,.9),1,1,1);m.rotation.x=-Math.PI/2;m.userData.own=1;fx.push({t:0,dur:.35,g,upd:k=>{const s=r*(.3+.7*k);m.scale.set(s,s,1);m.material.opacity=.9*(1-k)}})}
-function swingFx(x,z,ang,range,half,color){const geo=new THREE.RingGeometry(range*.35,range,20,1,ang-Math.PI/2-half,half*2);const m=new THREE.Mesh(geo,addMat(color,1.2,.38));m.rotation.x=-Math.PI/2;m.position.set(x,1.3+GY(x,z),z);m.userData.own=1;m.userData.ownGeo=1;floorGroup.add(m);fx.push({t:0,dur:.16,g:m,upd:k=>{m.material.opacity=.38*(1-k)}})}
+function swingFx(x,z,ang,range,half,color,A){const geo=new THREE.RingGeometry(range*.35,range,20,1,-Math.PI/2-half,half*2);const m=new THREE.Mesh(geo,addMat(color,1.2,.38));m.rotation.x=-Math.PI/2;m.userData.own=1;m.userData.ownGeo=1;
+ const g=new THREE.Group();g.rotation.order='YXZ';g.rotation.y=ang;g.rotation.x=A?-A.pit:0;if(A)g.position.set(A.o.x,A.o.y-.2,A.o.z);else g.position.set(x,1.3+GY(x,z),z);g.add(m);floorGroup.add(g);fx.push({t:0,dur:.16,g,upd:k=>{m.material.opacity=.38*(1-k)}})}
 function updFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const k=Math.min(1,f.t/f.dur);f.upd&&f.upd(k);if(f.t>=f.dur){floorGroup.remove(f.g);f.g.traverse(o=>{if(o.userData.own){o.material.dispose();if(o.userData.ownGeo)o.geometry.dispose()}});fx.splice(i,1)}}
  for(let i=timers.length-1;i>=0;i--){const t=timers[i];t.t-=dt;if(t.t<=0){timers.splice(i,1);t.fn()}}}
 
@@ -1415,16 +1416,26 @@ function aimAng(){const e=target(16);return e?Math.atan2(e.x-P.x,e.z-P.z):P.face
 const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function aimPoint(maxD){const e=target(maxD);if(e)return [e.x,e.z];const h=crossHit(maxD);if(h.e)return [h.e.x,h.e.z];let x=h.p.x,z=h.p.z;const d=Math.hypot(x-P.x,z-P.z);if(d>.6){x-=(x-P.x)/d*.5;z-=(z-P.z)/d*.5}return [x,z]}
 function faceTo(){}
-function meleeArc(range,half,mult,o={},a=P.face){let n=0;for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);if(d>range+e.hr)continue;const da=Math.abs(angLerp(0,Math.atan2(dx,dz)-a,1));if(da<half+Math.atan2(e.hr,Math.max(d,.1))||d<e.hr+.5){hitEnemy(e,mult,{kb:o.kb||4,dx,dz,stun:o.stun});n++}}
- for(const b of props)if(b.kind==='barrel'&&!b.broken){const dx=b.x-P.x,dz=b.z-P.z,d=Math.hypot(dx,dz);if(d<range+b.r&&Math.abs(angLerp(0,Math.atan2(dx,dz)-a,1))<half)breakBarrel(b)}return n}
-function basicAttack(){const a=aimAng();faceTo(a);const R=P.R;P.atkCd=S.atk/(P.buff.frenesi?1.6:1);
- const wt=WT();if(wt==='espada'){R.atk={t:0,dur:.28,kind:'chop'};sfx('swing');later(.09,()=>{if(P.dead)return;swingFx(P.x,P.z,a,2.6,1.1,0xfff0d0);meleeArc(2.6,1.1,1,{},a)})}
- else if(wt==='hacha'){R.atk={t:0,dur:.42,kind:'chop'};sfx('swing');later(.16,()=>{if(P.dead)return;swingFx(P.x,P.z,a,2.9,1.35,0xffd0a0);meleeArc(2.9,1.35,1.7,{kb:7},a);shake(.12)})}
- else if(wt==='martillo'){R.atk={t:0,dur:.55,kind:'slam'};sfx('swing');later(.33,()=>{if(P.dead)return;const x=P.x+Math.sin(a)*2,z=P.z+Math.cos(a)*2;
-  for(const e of enemies)if(!e.dead&&!e.T.fly&&Math.hypot(e.x-x,e.z-z)<2.3+e.hr)hitEnemy(e,2.1,{kb:5,dx:e.x-x,dz:e.z-z,stun:.7});for(const b of props)if(b.kind==='barrel'&&!b.broken&&Math.hypot(b.x-x,b.z-z)<2.3)breakBarrel(b);
+// apuntado cuerpo a cuerpo: dirección horizontal e inclinación hacia lo que hay bajo la mira
+function meleeAim(range){const o=TP()?new THREE.Vector3(P.x,GY(P.x,P.z)+(P.jy||0)+1.35,P.z):camera.position.clone();let e=target(range+1.5),tp;
+ if(e)tp=new THREE.Vector3(e.x,(e.y||0)+(e.hy0+e.hy1)*.5,e.z);
+ else{const h=crossHit(range+(TP()?(P.camD||0):0)+1.5);e=h.e&&Math.hypot(h.e.x-P.x,h.e.z-P.z)<=range+h.e.hr+.3?h.e:null;tp=e?new THREE.Vector3(e.x,clamp(h.p.y,(e.y||0)+e.hy0,(e.y||0)+e.hy1),e.z):h.p}
+ const v=tp.clone().sub(o),hd=Math.hypot(v.x,v.z);const a=hd>.5?Math.atan2(v.x,v.z):P.face;const pit=clamp(hd>.5||e?Math.atan2(v.y,Math.max(hd,.3)):(P.pitch||0),-1.25,1.25);
+ return {o,a,pit,e}}
+function inBand(A,ty0,ty1,d,range){const yA=A.o.y+Math.tan(A.pit)*Math.min(d,range),tol=.85+.25*d;return ty1>=yA-tol&&ty0<=yA+tol}
+function meleeArc(range,half,mult,o={},A){if(typeof A!=='object')A={o:new THREE.Vector3(P.x,GY(P.x,P.z)+1.3,P.z),a:A??P.face,pit:0,e:null};const a=A.a;let n=0;
+ for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz),ey=e.y||0;
+  const ok=e===A.e?d<=range+e.hr+.3:(d<=range+e.hr&&(Math.abs(angLerp(0,Math.atan2(dx,dz)-a,1))<half+Math.atan2(e.hr,Math.max(d,.1))||d<e.hr+.5)&&inBand(A,ey+e.hy0,ey+e.hy1,d,range));
+  if(ok){hitEnemy(e,mult,{kb:o.kb||4,dx,dz,stun:o.stun});n++}}
+ for(const b of props)if(b.kind==='barrel'&&!b.broken){const dx=b.x-P.x,dz=b.z-P.z,d=Math.hypot(dx,dz),gy=GY(b.x,b.z);if(d<range+b.r&&Math.abs(angLerp(0,Math.atan2(dx,dz)-a,1))<half&&inBand(A,gy,gy+1.1,d,range))breakBarrel(b)}return n}
+function basicAttack(){const R=P.R;P.atkCd=S.atk/(P.buff.frenesi?1.6:1);
+ const wt=WT(),MEL={espada:2.6,hacha:2.9,martillo:2.6,lanza:3.9,dagas:2.1}[wt],A=MEL?meleeAim(MEL):null,a=A?A.a:aimAng();if(wt==='espada'){R.atk={t:0,dur:.28,kind:'chop'};sfx('swing');later(.09,()=>{if(P.dead)return;swingFx(P.x,P.z,a,2.6,1.1,0xfff0d0,A);meleeArc(2.6,1.1,1,{},A)})}
+ else if(wt==='hacha'){R.atk={t:0,dur:.42,kind:'chop'};sfx('swing');later(.16,()=>{if(P.dead)return;swingFx(P.x,P.z,a,2.9,1.35,0xffd0a0,A);meleeArc(2.9,1.35,1.7,{kb:7},A);shake(.12)})}
+ else if(wt==='martillo'){R.atk={t:0,dur:.55,kind:'slam'};sfx('swing');const hd=A.e?clamp(Math.hypot(A.e.x-P.x,A.e.z-P.z),1,2.4):A.pit<-.05?clamp((A.o.y-GY(P.x,P.z))/Math.tan(-A.pit),1,2.4):2;later(.33,()=>{if(P.dead)return;const x=P.x+Math.sin(a)*hd,z=P.z+Math.cos(a)*hd;
+  const gy=GY(x,z);for(const e of enemies)if(!e.dead&&!e.T.fly&&Math.abs((e.y||0)-gy)<1.4&&Math.hypot(e.x-x,e.z-z)<2.3+e.hr)hitEnemy(e,2.1,{kb:5,dx:e.x-x,dz:e.z-z,stun:.7});for(const b of props)if(b.kind==='barrel'&&!b.broken&&Math.hypot(b.x-x,b.z-z)<2.3)breakBarrel(b);
   shock(x,z,2.3,0xd8c8a0);emit(x,.2,z,22,0xa09070,{spd:5,life:.6,size:.2,up:4,glow:1});shake(.3);sfx('slam')})}
- else if(wt==='lanza'){R.atk={t:0,dur:.3,kind:'thrust'};sfx('swing');later(.08,()=>{if(P.dead)return;for(let i=1;i<=4;i++)emit(P.x+Math.sin(a)*i*.9,1.2,P.z+Math.cos(a)*i*.9,1,0xfff0d0,{spd:.5,life:.25,size:.12,grav:0,up:0});meleeArc(3.9,.3,1.15,{kb:5},a)})}
- else if(wt==='dagas'){P.dagL=!P.dagL;R.atk={t:0,dur:.16,kind:P.dagL?'chopL':'chop'};sfx('swing');later(.05,()=>{if(P.dead)return;swingFx(P.x,P.z,a,2.1,.8,0xe0e8ff);meleeArc(2.1,.8,.55,{kb:1.5},a)})}
+ else if(wt==='lanza'){R.atk={t:0,dur:.3,kind:'thrust'};sfx('swing');later(.08,()=>{if(P.dead)return;{const cp=Math.cos(A.pit),sp=Math.sin(A.pit);for(let i=1;i<=4;i++)emit(A.o.x+Math.sin(a)*cp*i*.9,A.o.y-.15+sp*i*.9,A.o.z+Math.cos(a)*cp*i*.9,1,0xfff0d0,{spd:.5,life:.25,size:.12,grav:0,up:0})}meleeArc(3.9,.3,1.15,{kb:5},A)})}
+ else if(wt==='dagas'){P.dagL=!P.dagL;R.atk={t:0,dur:.16,kind:P.dagL?'chopL':'chop'};sfx('swing');later(.05,()=>{if(P.dead)return;swingFx(P.x,P.z,a,2.1,.8,0xe0e8ff,A);meleeArc(2.1,.8,.55,{kb:1.5},A)})}
  else if(wt==='baston'){R.atk={t:0,dur:.26,kind:'cast'};sfx('bolt');shoot('bolt',aimDir(),{spd:17,mult:1,r:.35})}
  else if(wt==='varita'){R.atk={t:0,dur:.14,kind:'cast'};sfx('bolt');shoot('spark',rotY(aimDir(),rand(-.03,.03)),{spd:24,mult:.45,r:.28,life:.9})}
  else if(wt==='grimorio'){R.atk={t:0,dur:.4,kind:'cast2'};sfx('fire');shoot('fire',aimDir(),{spd:13,mult:0,r:.4,life:1.5,aoe:{r:2.2,mult:1.35},burn:.5})}
@@ -1559,7 +1570,7 @@ function updPlayer(dt){const R=P.R;
  if(moving&&!(P.jy>0))P.bob=(P.bob||0)+dt*S.spd*1.7;
  P.wd=waterD(P.x,P.z);if(P.wd>.08){const wl=GY(P.x,P.z)+P.wd;P.splT=(P.splT||0)-dt;if((moving||P.roll)&&P.splT<=0){P.splT=P.roll?.06:.28;emit(P.x,wl+.05,P.z,P.roll?10:6,0xcfe8ff,{abs:1,spd:2.2,life:.5,size:.1,up:2.5,glow:1.2});sfx('splash')}
   if(!P.inW){P.inW=1;emit(P.x,wl+.05,P.z,18,0xcfe8ff,{abs:1,spd:3,life:.6,size:.12,up:3.5,glow:1.2});sfx('splash')}}else P.inW=0;
- R.root.position.set(P.x,GY(P.x,P.z)+(P.jy||0),P.z);R.root.rotation.y=P.face;animRig(R,dt,moving&&!P.roll,spdN);if(P.roll){const q=clamp(1-P.roll.t/.38,0,1);R.flip.rotation.x=q<1?q*TAU:0;R.flip.position.y=R.baseY-.38*Math.sin(q*Math.PI)}else if(R.flip.rotation.x>3)R.flip.rotation.x=0;updVM(dt);
+ R.root.position.set(P.x,GY(P.x,P.z)+(P.jy||0),P.z);R.root.rotation.y=P.face;animRig(R,dt,moving&&!P.roll,spdN);if(R.atk&&R.armR&&R.atk.kind!=='slam'){const pp=clamp(P.pitch||0,-1,1)*.9,K=R.atk.kind;R.armR.rotation.x-=pp;if(K==='chopL'||K==='bow'||K==='thrust'||K==='cast2')R.armL.rotation.x-=pp}if(P.roll){const q=clamp(1-P.roll.t/.38,0,1);R.flip.rotation.x=q<1?q*TAU:0;R.flip.position.y=R.baseY-.38*Math.sin(q*Math.PI)}else if(R.flip.rotation.x>3)R.flip.rotation.x=0;updVM(dt);
  const fl=P.hurtT>0?.6:0;for(const m of R.mats)m.emissive.setRGB(fl,fl*.1,fl*.1);
  // trampas
  for(let i=traps.length-1;i>=0;i--){const t=traps[i];t.arm-=dt;t.life-=dt;t.l.material=t.arm>0?G(0xffa030,2):G(0x60ff60,2);
