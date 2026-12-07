@@ -361,7 +361,7 @@ function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkit
 function tone(f0,f1,dur,type='square',vol=.2,delay=0){if(!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02)}
 function noise(dur,vol=.2,freq=1200,delay=0){if(!AC)return;if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const t=AC.currentTime+delay,s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur)}
 const SFX={
- swing:()=>noise(.12,.14,2600), hit:()=>{noise(.08,.22,900);tone(180,60,.1,'square',.06)}, crit:()=>{noise(.12,.28,1500);tone(420,90,.15,'sawtooth',.09)},
+ swing:()=>noise(.12,.14,2600), splash:()=>{noise(.18,.1,1300);tone(320,140,.12,'sine',.03)}, hit:()=>{noise(.08,.22,900);tone(180,60,.1,'square',.06)}, crit:()=>{noise(.12,.28,1500);tone(420,90,.15,'sawtooth',.09)},
  bolt:()=>tone(760,300,.14,'sine',.1), arrow:()=>noise(.07,.12,4200), fire:()=>{tone(220,80,.3,'sawtooth',.08);noise(.3,.14,700)},
  boom:()=>{noise(.5,.38,500);tone(120,30,.4,'sine',.22)}, ice:()=>{tone(1200,2400,.25,'triangle',.07);noise(.3,.1,6000)},
  hurt:()=>tone(220,90,.18,'square',.1), pick:()=>tone(880,1320,.08,'square',.05), gold:()=>{tone(1400,1800,.05,'triangle',.07);tone(1900,2200,.06,'triangle',.05,.05)},
@@ -702,6 +702,10 @@ function setOb(k,x,z,r,h,cr=0,c0=0,c1=0){obX[k]=x;obZ[k]=z;obR[k]=r;obH[k]=h;obC
 function ghAt(x,z){const N=MW,u=clamp(x/TILE,0,N-1e-4),v=clamp(z/TILE,0,N-1e-4),i=Math.floor(u),j=Math.floor(v),fx=u-i,fz=v-j,W=N+1;
  const ha=hm[i+W*j],hb=hm[i+W*(j+1)],hc=hm[i+1+W*(j+1)],hd=hm[i+1+W*j];return fx+fz<=1?ha+(hd-ha)*fx+(hb-ha)*fz:hc+(hb-hc)*(1-fx)+(hd-hc)*(1-fz)}
 const GY=(x,z)=>WORLD&&hm?ghAt(x,z):0;
+// profundidad del agua bajo un punto (0 si está seco)
+function waterD(x,z){if(!WORLD||!hm||!wsites||!wsites.wlake)return 0;const tx=toT(x),tz=toT(z);let l=0;
+ for(let j=tz-2;j<=tz+2&&!l;j++)for(let i=tx-2;i<=tx+2;i++){if(i<0||j<0||i>=MW||j>=MH)continue;const w=wsites.wlake[gi(i,j)];if(w&&grid[gi(i,j)]===4){l=w;break}}
+ return l?Math.max(0,wsites.lakeLv[l]-ghAt(x,z)):0}
 // ¿hay algo sólido en este punto 3D? (paredes, troncos, copas, rocas, edificios)
 function blockAt(x,z,y){const tx=toT(x),tz=toT(z);if(opaque(tx,tz))return true;
  for(let j=tz-1;j<=tz+1;j++)for(let i=tx-1;i<=tx+1;i++){if(i<0||j<0||i>=MW||j>=MH)continue;const k=gi(i,j);if(!obR[k]&&!obC[k])continue;const dx=x-obX[k],dz=z-obZ[k],d2=dx*dx+dz*dz,yl=y-GY(obX[k],obZ[k]);
@@ -733,7 +737,7 @@ function bfs(sx,sy,maxD=40){flow.fill(9999);const q=new Int32Array(MW*MH);let h=
 function updFlow(){const tx=toT(P.x),tz=toT(P.z),k=gi(tx,tz);if(k===flowFrom)return;flowFrom=k;bfs(tx,tz,36)}
 function los(ax,az,bx,bz){const dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz),n=Math.ceil(d/.5);for(let i=1;i<n;i++){if(blockAt(ax+dx*i/n,az+dz*i/n,1.3+GY(ax+dx*i/n,az+dz*i/n)))return false}return true}
 function collide(o,r){for(let it=0;it<2;it++){const x0=toT(o.x-r),x1=toT(o.x+r),z0=toT(o.z-r),z1=toT(o.z+r);
- for(let tz=z0;tz<=z1;tz++)for(let tx=x0;tx<=x1;tx++){if(!solid(tx,tz))continue;const mnx=tx*TILE,mnz=tz*TILE,cx=clamp(o.x,mnx,mnx+TILE),cz=clamp(o.z,mnz,mnz+TILE),dx=o.x-cx,dz=o.z-cz,d2=dx*dx+dz*dz;
+ for(let tz=z0;tz<=z1;tz++)for(let tx=x0;tx<=x1;tx++){if(!solid(tx,tz))continue;if(o===P&&WORLD&&tx>=0&&tz>=0&&tx<MW&&tz<MH&&grid[gi(tx,tz)]===4)continue;const mnx=tx*TILE,mnz=tz*TILE,cx=clamp(o.x,mnx,mnx+TILE),cz=clamp(o.z,mnz,mnz+TILE),dx=o.x-cx,dz=o.z-cz,d2=dx*dx+dz*dz;
   if(d2<r*r){if(d2>1e-8){const d=Math.sqrt(d2);o.x+=dx/d*(r-d);o.z+=dz/d*(r-d)}else{const l=o.x-mnx,rr=mnx+TILE-o.x,u=o.z-mnz,b=mnz+TILE-o.z,m=Math.min(l,rr,u,b);if(m===l)o.x=mnx-r;else if(m===rr)o.x=mnx+TILE+r;else if(m===u)o.z=mnz-r;else o.z=mnz+TILE+r}}}}
  {const cx0=toT(o.x)-1,cz0=toT(o.z)-1;for(let tz=cz0;tz<=cz0+2;tz++)for(let tx=cx0;tx<=cx0+2;tx++){if(tx<0||tz<0||tx>=MW||tz>=MH)continue;const k=gi(tx,tz),R=obR[k];if(!R)continue;const dx=o.x-obX[k],dz=o.z-obZ[k],d=Math.hypot(dx,dz),m=R+r;if(d<m){if(d>1e-4){o.x+=dx/d*(m-d);o.z+=dz/d*(m-d)}else o.x+=m}}}
  for(const b of obbs){const dx=o.x-b.x,dz=o.z-b.z;if(dx*dx+dz*dz>64)continue;const c=Math.cos(b.ry),sn=Math.sin(b.ry),lx=dx*c-dz*sn,lz=dx*sn+dz*c,qx=clamp(lx,-b.hx,b.hx),qz=clamp(lz,-b.hz,b.hz);let ex=lx-qx,ez=lz-qz,d=Math.hypot(ex,ez);
@@ -1021,7 +1025,7 @@ function genWorld(){setSize(128);const N=MW,c=N/2;seeded(hero.seed,()=>{
  flat(c,c,12,18);for(const s of wsites)flat(s.tx+.5,s.ty+.5,6,10);for(const k of camps)flat(k.tx+.5,k.ty+.5,k.r+.5,k.r+4);for(const p of pois)flat(p.tx+.5,p.ty+.5,p.r+.5,p.r+4);
  for(let l=1;l<=3;l++){let sum=0,n=0;for(let k=0;k<N*N;k++)if(wlake[k]===l&&grid[k]===4){const x=k%N,y=(k/N)|0;sum+=H[x+W*y];n++}if(!n)continue;const lv=sum/n-.2;lakeLv[l]=lv;
   const isL=new Uint8Array(W*W);let x0=N,y0=N,x1=0,y1=0;
-  for(let k=0;k<N*N;k++)if(wlake[k]===l&&grid[k]===4){const x=k%N,y=(k/N)|0;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);for(const [i,j] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]]){H[i+W*j]=Math.min(H[i+W*j],lv-.7);isL[i+W*j]=1}}
+  for(let k=0;k<N*N;k++)if(wlake[k]===l&&grid[k]===4){const x=k%N,y=(k/N)|0;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);for(const [i,j] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]]){H[i+W*j]=clamp(H[i+W*j],lv-.95,lv-.7);isL[i+W*j]=1}}
   // la orilla sube por encima del agua: la lámina de agua corta el talud y dibuja una costa natural
   // todo lo que cubre la lámina y no es lago queda por encima del agua (nada de agua "flotando" lejos de la orilla)
   const X0=Math.max(0,x0-5),Y0=Math.max(0,y0-5),X1=Math.min(N,x1+6),Y1=Math.min(N,y1+6),dd=new Float32Array(W*W).fill(9);
@@ -1230,7 +1234,7 @@ function updCompass(dt){cmpT-=dt;if(cmpT>0)return;cmpT=.08;const el=$('compass')
  out.sort((a,b)=>(a.d||1e9)-(b.d||1e9));const used=[];const h=out.map(o=>{let sm='';if(o.d&&!used.some(u=>Math.abs(u-o.px)<34)){used.push(o.px);sm='<small>'+Math.round(o.d)+' m</small>'}return `<span class="${o.cls||''}" style="left:${o.px.toFixed(0)}px${o.col?';color:'+o.col:''}">${o.txt}${sm}</span>`}).join('');if(el._h!==h){el._h=h;el.innerHTML=h}}
 function enterWorld(fromD){state='trans';fade.style.opacity=1;setTimeout(()=>{clearFloor();EV=null;evT=rand(45,70);curGuard=null;P.vista=null;hero.zone='mundo';genWorld();buildWorld();decExp(hero.wexp);
  let sx=VC.x,sz=VC.z+6,face=0;
- if(fromD!=null){const s=wsites[fromD];sx=s.ex;sz=s.ez;face=s.face}else if(hero.wx!=null&&!solid(toT(hero.wx),toT(hero.wz))){sx=hero.wx;sz=hero.wz;face=hero.wface||0}
+ if(fromD!=null){const s=wsites[fromD];sx=s.ex;sz=s.ez;face=s.face}else if(hero.wx!=null&&(!solid(toT(hero.wx),toT(hero.wz))||grid[gi(toT(hero.wx),toT(hero.wz))]===4)){sx=hero.wx;sz=hero.wz;face=hero.wface||0}
  P.x=sx;P.z=sz;P.face=face;P.pitch=0;P.deadT=0;P.bob=0;P.roll=P.dash=null;P.cds=[0,0,0];P.cdk={};P.kx=P.kz=0;camInit=false;curBio=-1;bioT=0;autoT=20;
  AREA_LV=lvAt(P.x,P.z);populateWorld();$('bossbox').classList.add('hide');updFlow();save();state='play';updLockHint();fade.style.opacity=0;
  if(fromD!=null&&hero.cleared[fromD])later(2.8,()=>toast('Mazmorra completada: '+DUNG[fromD].n,'#ffd070'));
@@ -1401,10 +1405,12 @@ function updPlayer(dt){const R=P.R;
  else if(P.dash){P.dash.t-=dt;P.x+=P.dash.dx*24*dt;P.z+=P.dash.dz*24*dt;emit(P.x,.5,P.z,2,0xffd0a0,{spd:1,life:.3,size:.15});
   for(const e of enemies){if(e.dead||P.dash.hit.has(e))continue;if(Math.hypot(e.x-P.x,e.z-P.z)<e.r+P.r+.6){P.dash.hit.add(e);hitEnemy(e,P.dash.mult,{kb:9,dx:P.dash.dx,dz:P.dash.dz,stun:P.dash.stun});shake(.15)}}
   if(P.dash.t<=0)P.dash=null}
- else{let sp=S.spd*(P.buff.frenesi?1.1:1);if(R.atk&&(R.atk.kind==='chop'||R.atk.kind==='slam')&&WT()!=='dagas')sp*=.6;if(P.spin>0)sp*=.8;P.x+=mx*sp*dt;P.z+=mz*sp*dt;moving=ml>.1;spdN=Math.min(1,ml)*sp/5.4;
+ else{let sp=S.spd*(P.buff.frenesi?1.1:1);if(R.atk&&(R.atk.kind==='chop'||R.atk.kind==='slam')&&WT()!=='dagas')sp*=.6;const wd=waterD(P.x,P.z);P.wd=wd;if(wd>.05)sp*=1-.45*Math.min(1,wd/.75);if(P.spin>0)sp*=.8;P.x+=mx*sp*dt;P.z+=mz*sp*dt;moving=ml>.1;spdN=Math.min(1,ml)*sp/5.4;
   const wantAtk=mouse.down||touchHeld.atk;if(wantAtk&&P.atkCd<=0)basicAttack()}
  P.spin-=dt;P.x+=P.kx*dt;P.z+=P.kz*dt;collide(P,P.r);
  if(moving)P.bob=(P.bob||0)+dt*S.spd*1.7;
+ P.wd=waterD(P.x,P.z);if(P.wd>.08){const wl=GY(P.x,P.z)+P.wd;P.splT=(P.splT||0)-dt;if((moving||P.roll)&&P.splT<=0){P.splT=P.roll?.06:.28;emit(P.x,wl+.05,P.z,P.roll?10:6,0xcfe8ff,{abs:1,spd:2.2,life:.5,size:.1,up:2.5,glow:1.2});sfx('splash')}
+  if(!P.inW){P.inW=1;emit(P.x,wl+.05,P.z,18,0xcfe8ff,{abs:1,spd:3,life:.6,size:.12,up:3.5,glow:1.2});sfx('splash')}}else P.inW=0;
  R.root.position.set(P.x,GY(P.x,P.z),P.z);R.root.rotation.y=P.face;animRig(R,dt,moving&&!P.roll,spdN);updVM(dt);
  const fl=P.hurtT>0?.6:0;for(const m of R.mats)m.emissive.setRGB(fl,fl*.1,fl*.1);
  // trampas
