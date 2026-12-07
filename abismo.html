@@ -977,7 +977,7 @@ function decExp(s){explored.fill(0);if(!s)return;try{const t=atob(s);for(let i=0
 
 function genWorld(){setSize(128);const N=MW,c=N/2;seeded(hero.seed,()=>{
  const nz=mkNoise(hero.seed%9973),nz2=mkNoise(hero.seed%7919+3);
- const wlake=new Uint8Array(N*N),lakeLv=[];wbio=new Uint8Array(N*N);wroad=new Uint8Array(N*N);wlv=new Uint8Array(N*N);wkind=new Uint8Array(N*N);grid.fill(1);explored.fill(0);rooms=[];
+ const wlake=new Uint8Array(N*N),lakeLv=[],lakeBox=[];wbio=new Uint8Array(N*N);wroad=new Uint8Array(N*N);wlv=new Uint8Array(N*N);wkind=new Uint8Array(N*N);grid.fill(1);explored.fill(0);rooms=[];
  VC={x:tc(c),z:tc(c)};
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=gi(x,y),dx=x-c,dy=y-c,d=Math.hypot(dx,dy);let a=Math.atan2(dy,dx)+(nz(x*.06,y*.06)-.5)*.9;if(a>Math.PI)a-=TAU;if(a<-Math.PI)a+=TAU;
   const q=a<-Math.PI/2?1:a<0?2:a<Math.PI/2?3:4,b=d<15+(nz2(x*.1,y*.1)-.5)*6?0:q;wbio[k]=b;
@@ -1020,12 +1020,24 @@ function genWorld(){setSize(128);const N=MW,c=N/2;seeded(hero.seed,()=>{
  const raw=H.slice(),flat=(cx,cy,r0,r1)=>{const lv=raw[Math.round(cx)+W*Math.round(cy)];for(let j=Math.max(0,Math.floor(cy-r1));j<=Math.min(N,cy+r1);j++)for(let i=Math.max(0,Math.floor(cx-r1));i<=Math.min(N,cx+r1);i++){const d=Math.hypot(i-cx,j-cy);if(d>=r1)continue;const t=d<=r0?0:(d-r0)/(r1-r0),k=t*t*(3-2*t);H[i+W*j]=lerp(lv,H[i+W*j],k)}};
  flat(c,c,12,18);for(const s of wsites)flat(s.tx+.5,s.ty+.5,6,10);for(const k of camps)flat(k.tx+.5,k.ty+.5,k.r+.5,k.r+4);for(const p of pois)flat(p.tx+.5,p.ty+.5,p.r+.5,p.r+4);
  for(let l=1;l<=3;l++){let sum=0,n=0;for(let k=0;k<N*N;k++)if(wlake[k]===l&&grid[k]===4){const x=k%N,y=(k/N)|0;sum+=H[x+W*y];n++}if(!n)continue;const lv=sum/n-.2;lakeLv[l]=lv;
-  for(let k=0;k<N*N;k++)if(wlake[k]===l&&grid[k]===4){const x=k%N,y=(k/N)|0;for(const [i,j] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]])H[i+W*j]=Math.min(H[i+W*j],lv-.7)}}
+  const isL=new Uint8Array(W*W);let x0=N,y0=N,x1=0,y1=0;
+  for(let k=0;k<N*N;k++)if(wlake[k]===l&&grid[k]===4){const x=k%N,y=(k/N)|0;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);for(const [i,j] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]]){H[i+W*j]=Math.min(H[i+W*j],lv-.7);isL[i+W*j]=1}}
+  // la orilla sube por encima del agua: la lámina de agua corta el talud y dibuja una costa natural
+  // todo lo que cubre la lámina y no es lago queda por encima del agua (nada de agua "flotando" lejos de la orilla)
+  const X0=Math.max(0,x0-5),Y0=Math.max(0,y0-5),X1=Math.min(N,x1+6),Y1=Math.min(N,y1+6),dd=new Float32Array(W*W).fill(9);
+  for(let j=Y0;j<=Y1;j++)for(let i=X0;i<=X1;i++){const v=i+W*j;if(isL[v]){dd[v]=0;continue}let d=9;
+   for(let dj=-3;dj<=3;dj++)for(let di=-3;di<=3;di++){const a=i+di,b=j+dj;if(a>=0&&b>=0&&a<=N&&b<=N&&isL[a+W*b])d=Math.min(d,Math.hypot(di,dj))}dd[v]=d;H[v]=Math.max(H[v],lv+.12+.22*Math.min(d,4))}
+  // suavizado de la franja de orilla: redondea los escalones de las casillas
+  for(let it=0;it<3;it++){const src=H.slice();for(let j=Y0+1;j<Y1;j++)for(let i=X0+1;i<X1;i++){const v=i+W*j;if(dd[v]>2.3)continue;let deep=1;
+   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)if(!isL[v+di+W*dj])deep=0;if(deep)continue;
+   let a=0,w=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const k=(di||dj)?(di&&dj?.5:1):2;a+=src[v+di+W*dj]*k;w+=k}H[v]=a/w}}
+  for(let j=Y0;j<=Y1;j++)for(let i=X0;i<=X1;i++){const v=i+W*j;if(dd[v]>=2)H[v]=Math.max(H[v],lv+.15)}
+  lakeBox[l]=[x0,y0,x1,y1]}
  // reliquias de estrella en las cumbres más altas que se pueden alcanzar
  seeded(hero.seed+123,()=>{const cand=[];for(let y=6;y<N-6;y++)for(let x=6;x<N-6;x++){const k=gi(x,y);if(grid[k]!==1||wroad[k]||flow[k]>=9999||wbio[k]===0)continue;cand.push([(H[x+W*y]+H[x+1+W*y]+H[x+W*(y+1)]+H[x+1+W*(y+1)])/4,x,y,k])}
   cand.sort((a,b)=>b[0]-a[0]);let n=0;for(const [h,x,y,k] of cand){if(n>=6)break;if(pois.some(p=>Math.hypot(p.tx-x,p.ty-y)<(p.type==='cumbre'?18:8))||wsites.some(s=>Math.hypot(s.tx-x,s.ty-y)<8)||camps.some(q=>Math.hypot(q.tx-x,q.ty-y)<8))continue;
    clear(x,y,1.2);pois.push({id:'cumbre'+n,type:'cumbre',tx:x,ty:y,r:1,b:wbio[k],lv:wlv[k]});n++}});
- wsites.lakeLv=lakeLv;wsites.wlake=wlake;
+ wsites.lakeLv=lakeLv;wsites.wlake=wlake;wsites.lakeBox=lakeBox;
 })}
 
 function buildWorld(){seeded(hero.seed+7,()=>{
@@ -1038,10 +1050,10 @@ function buildWorld(){seeded(hero.seed+7,()=>{
  const grassM=own(new THREE.MeshLambertMaterial({color:0xffffff,map:TEX.grass})),stoneM=own(new THREE.MeshLambertMaterial({color:0xffffff,map:TEX.floor})),
   woodM=own(new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true})),leafM=own(new THREE.MeshLambertMaterial({color:0xffffff,map:TEX.grass})),
   rockM=own(new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true})),mtnM=own(new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true,map:TEX.wall})),
-  glowM=own(new THREE.MeshBasicMaterial({color:0xffffff})),waterM=own(new THREE.MeshLambertMaterial({color:0xffffff,emissive:0x0a2a4a}));
+  glowM=own(new THREE.MeshBasicMaterial({color:0xffffff}));
  const nz=mkNoise(hero.seed%613+11),LEAF=opts.q==='baja'?GEO.ico:GEO.ico1;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=gi(x,y),v=grid[k],b=wbio[k],B=BIO[b],X=tc(x),Z=tc(y),K=wkind[k];
-  if(v===4){put('water',BOX,waterM,X,(wsites.lakeLv[wsites.wlake[k]]??-.2)-.1,Z,TILE,.1,TILE,0,_c.set(0x3a7ac0).multiplyScalar(rand(.92,1.05)).getHex());continue}
+  if(v===4)continue;
   const n=nz(x*.15,y*.15);
   if(wroad[k]===2){put('stone',BOX,stoneM,X,ghAt(X,Z)-.2,Z,TILE,.3,TILE,0,_c.set(0x6a645a).getHex());for(const [ox,oz] of [[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]]){const cx=X+ox+rand(-.06,.06),cz=Z+oz+rand(-.06,.06);put('cobble',RBOX,rockM,cx,ghAt(cx,cz)-.04,cz,rand(.78,.92),rand(.16,.24),rand(.78,.92),rand(-.25,.25),_c.set(0xb0a898).multiplyScalar(rand(.78,1.1)).getHex())}}
   if(v===1&&!wroad[k]&&Math.random()<(b===2?.02:.08)){const fx=X+rand(-.8,.8),fz=Z+rand(-.8,.8),fy=ghAt(fx,fz);if(Math.random()<.7)put('tuft',BOX,leafM,fx,.12+fy,fz,.12,rand(.2,.4),.12,rand(0,3),_c.set(B.leaf).multiplyScalar(1.3).getHex());else put('flower',BOX,glowM,fx,.12+fy,fz,.12,.12,.12,0,pick([0xffe060,0xff8aa0,0xffffff,0xa0b8ff]))}
@@ -1059,6 +1071,10 @@ function buildWorld(){seeded(hero.seed+7,()=>{
    const snow=h>9||(h>6&&wbio[gi(clamp(i,0,N-1),clamp(j,0,N-1))]===2);if(snow)_c.set(0xeef2f8);_c.multiplyScalar(.82+nz2(i*.2,j*.2)*.3+clamp(h*.02,-.1,.12));col[v*3]=_c.r;col[v*3+1]=_c.g;col[v*3+2]=_c.b}
   geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();const gt=TEX.grass.clone();gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.needsUpdate=true;
   const gm=new THREE.Mesh(geo,own(new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,map:gt})));gm.userData.ownGeo=1;gm.receiveShadow=true;floorGroup.add(gm)}
+ // lagos: una lámina de agua por lago, translúcida, con brillo y oleaje que se mueve
+ {waterTex=waterTex||mkWaterTex();const wm=own(new THREE.MeshPhongMaterial({color:0x2f78c8,emissive:0x082440,specular:0xcfe8ff,shininess:70,transparent:true,opacity:.8,bumpMap:waterTex,bumpScale:.6}));
+  wsites.lakeBox.forEach((bx,l)=>{if(!bx)return;const [x0,y0,x1,y1]=bx,w=(x1-x0+9)*TILE,h=(y1-y0+9)*TILE,g=new THREE.PlaneGeometry(w,h,1,1);g.rotateX(-Math.PI/2);
+   const m=new THREE.Mesh(g,wm);m.userData.own=m.userData.ownGeo=1;m.position.set((x0+x1+1)/2*TILE,wsites.lakeLv[l],(y0+y1+1)/2*TILE);m.receiveShadow=true;m.renderOrder=2;floorGroup.add(m)})}
  for(const k in bat){const B=bat[k],m=new THREE.InstancedMesh(B.geo,B.mat,B.l.length);B.l.forEach((r,i)=>{ob.position.set(r[0],r[1],r[2]);ob.rotation.set(0,r[6],0);ob.scale.set(r[3],r[4],r[5]);ob.updateMatrix();m.setMatrixAt(i,ob.matrix);_c.set(r[7]);m.setColorAt(i,_c)});
   m.instanceMatrix.needsUpdate=true;if(k!=='water'&&k!=='flower'&&k!=='tuft'){m.castShadow=true;m.receiveShadow=true}floorGroup.add(m)}
  buildVillage();for(const s of wsites)buildSite(s);for(const p of pois)buildPoi(p);floorGroup.children.forEach(c=>{if(!c.isInstancedMesh&&c!==floorGroup.children[0])castAll(c)});
@@ -1096,6 +1112,10 @@ function buildPoi(p){const x=tc(p.tx),z=tc(p.ty),B=BIO[p.b],done=hero.wdone.incl
  else if(p.type==='cumbre'){const g=grp(floorGroup,x,0,z),rk=M(B.rock);let y=0;for(const [sx,sy] of [[1.1,.5],[.85,.45],[.6,.4],[.4,.32]]){add(g,GEO.dod,rk,sx,sy,sx,rand(-.08,.08),y+sy*.5,rand(-.08,.08)).rotation.y=rand(0,3);y+=sy*.75}
   p.relic=add(g,GEO.oct,G(0xffe080,2.6),.3,.55,.3,0,2.3,0);p.beam=add(g,GEO.cyl8,beamMat(0xffd070),.32,70,.32,0,35,0);p.relic.visible=p.beam.visible=!done;
   grid[k]=5;setOb(k,x,z,.7,1.5);p.ls={x,y:2.3,z,c:0xffd070,i:done?0:12,fl:0};lsrc.push(p.ls);props.push({kind:'poi',p,x,z,r:0})}}
+let waterTex=null;
+function mkWaterTex(){const n=128,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,n,n);
+ for(let i=0;i<160;i++){const x=Math.random()*n,y=Math.random()*n,r=4+Math.random()*12,v=Math.random()<.5?60:200;for(const [ox,oy] of [[0,0],[n,0],[-n,0],[0,n],[0,-n]]){const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r);gr.addColorStop(0,`rgba(${v},${v},${v},.35)`);gr.addColorStop(1,'rgba(128,128,128,0)');g.fillStyle=gr;g.fillRect(x+ox-r,y+oy-r,r*2,r*2)}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,6);return t}
 function campfire(x,z){const g=grp(floorGroup,x,0,z);for(let i=0;i<3;i++){add(g,BOX,M(0x5a3a22),.9,.14,.14,0,.1,0).rotation.y=i/3*Math.PI}for(let i=0;i<6;i++){const a=i/6*TAU;add(g,GEO.dod,M(0x6a6a6a),.16,.12,.16,Math.cos(a)*.55,.08,Math.sin(a)*.55)}
  const f1=add(g,GEO.cone6,G(0xff8a3d,3),.3,.7,.3,0,.45,0),f2=add(g,GEO.cone6,G(0xfff0b0,3),.15,.4,.15,0,.35,0);flames.push(f1,f2);lsrc.push({x,y:1.2,z,c:0xff9a4a,i:16,fl:1});props.push({kind:'deco',x,z,r:.6})}
 function makeMerchant(x,z,ry){const R=humanoid({skin:0xd9a07a,torso:0x5a3a6a,robe:true,head:'hood',hood:0x3a2a4a,weapon:'baston',wglow:0xffc060,trim:0xd9a95b});R.root.position.set(x,GY(x,z),z);R.root.rotation.y=ry;floorGroup.add(R.root);
@@ -1138,7 +1158,7 @@ function populateWorld(){const c=MW/2;// enemigos no aparecen dentro de rocas gr
   for(const k of ['hr','hy0','hy1','head','hbH'])e[k]*=1.3;e.r*=1.2;
   for(let i=0;i<2;i++){const x=p.x+(i?2.4:-2.4),z=p.z+2;if(freeAt(x,z))spawnEnemy(G2.min,x,z,{lv:p.lv,wolf:B.wolf})}}
  for(let t=0,n=0;t<300&&n<6;t++){const x=ri(4,MW-5),y=ri(4,MH-5);if(grid[gi(x,y)]!==1||Math.hypot(x-c,y-c)<18||wroad[gi(x,y)])continue;makeShrine(tc(x),tc(y),pick(Object.keys(SHRINES)));n++}}
-function updWorld(dt){updPois(dt);updEvent(dt);updCompass(dt);const k=gi(clamp(toT(P.x),0,MW-1),clamp(toT(P.z),0,MH-1));AREA_LV=wlv[k]||1;const b=wbio[k];
+function updWorld(dt){if(waterTex){waterTex.offset.x+=dt*.012;waterTex.offset.y+=dt*.007}updPois(dt);updEvent(dt);updCompass(dt);const k=gi(clamp(toT(P.x),0,MW-1),clamp(toT(P.z),0,MH-1));AREA_LV=wlv[k]||1;const b=wbio[k];
  if(b!==curBio){bioT+=dt;if(bioT>.7||curBio<0){curBio=b;bioT=0;const B=BIO[b];banner(B.n,b===0?'Aldea de Albor y alrededores · Nivel 1–2':'Nivel recomendado '+B.lo+'–'+B.hi)}}else bioT=0;
  autoT-=dt;if(autoT<=0){autoT=20;save()}}
 const relics=()=>hero.wdone.filter(i=>i.startsWith('cumbre')).length,NREL=()=>pois.filter(q=>q.type==='cumbre').length;
