@@ -475,7 +475,7 @@ function updNums(dt){const W=innerWidth,H=innerHeight;for(let i=DN.length-1;i>=0
 function humanoid(o){
  // figura con proporciones de adulto (~1,85 m): cuello, codos, rodillas, manos y pies; la cabeza se dibuja a escala 0,72
  const R={mats:[],kind:'hum',restL:o.restL??-.15,restR:o.restR??-.2};const mm=c=>{const m=new THREE.MeshLambertMaterial({color:c});R.mats.push(m);return m};
- const root=R.root=new THREE.Group(),flip=R.flip=grp(root,0,.85,0),body=R.body=grp(flip,0,-.85,0),sc0=o.scale||1;body.scale.set(sc0*(o.wide||1),sc0*(o.tall||1),sc0*(o.wide||1));R.baseY=.85;
+ const root=R.root=new THREE.Group(),flip=R.flip=grp(root,0,.85,0),body=R.body=grp(flip,0,-.85,0),sc0=o.scale||1;body.scale.setScalar(sc0*(o.tall||1));R.baseY=.85;
  const th=o.thin,skel=th&&o.head==='skull',skin=mm(o.skin),cloth=mm(o.torso),legs=mm(o.legs||o.torso),arm=mm(o.arms||o.torso),dark=mm(o.dark||0x1a1418),trim=mm(o.trim||0xb08a4a);
  const sk2=mm(new THREE.Color(o.skin).multiplyScalar(.82).getHex());
  const limb=(p,m,r,len,y0=0,rz=r)=>add(p,GEO.cyl8,m,r,len,rz,0,y0-len/2,0),ball=(p,m,r,x=0,y=0,z=0)=>add(p,GEO.sph,m,r,r,r,x,y,z);
@@ -493,7 +493,7 @@ function humanoid(o){
  if(o.robe){add(body,GEO.robe,cloth,.37,1.0,.31,0,.56,0);add(body,GEO.robe,trim,.375,.06,.315,0,.09,0);add(body,BOX,trim,.06,.85,.02,0,.6,.27)}
  add(body,GEO.cyl8,skel?skin:sk2,skel?.035:.065,.13,skel?.035:.065,0,1.62,0);
  // cabeza
- R.head=grp(body,0,1.66,0);R.head.scale.set(.72*(o.headS||1)/(o.wide||1),.72*(o.headS||1)/(o.tall||1)*(o.tall<.9?1.08:1),.72*(o.headS||1)/(o.wide||1));add(R.head,BOX,skin,.4,.4,.4,0,.2,0);
+ R.head=grp(body,0,1.66,0);{const hs=.72*(o.headS||1)/(o.tall||1);R.head.scale.set(hs,hs*(o.tall<.9?1.08:1),hs)}add(R.head,BOX,skin,.4,.4,.4,0,.2,0);
  if(o.eyes){const em=G(o.eyes,3);add(R.head,BOX,skel?dark:sk2,.3,.1,.02,0,.22,.201);add(R.head,BOX,em,.08,.06,.02,-.09,.22,.207);add(R.head,BOX,em,.08,.06,.02,.09,.22,.207)}
  else{const wh=M(0xf2eee4),pu=M(0x1a1414);for(const x of [-.09,.09]){add(R.head,BOX,wh,.09,.05,.02,x,.22,.202);add(R.head,BOX,pu,.04,.05,.02,x,.22,.206);add(R.head,BOX,dark,.11,.025,.03,x,.275,.205)}}
  if(!skel){add(R.head,BOX,sk2,.07,.1,.08,0,.16,.22);add(R.head,BOX,M(0x7a3a34),.12,.025,.02,0,.08,.202);add(R.head,BOX,sk2,.04,.11,.08,-.215,.2,0);add(R.head,BOX,sk2,.04,.11,.08,.215,.2,0);add(R.head,BOX,skin,.34,.08,.34,0,-.01,.02)}
@@ -534,6 +534,10 @@ function humanoid(o){
  if(o.horns){const hm=mm(o.horns);for(const x of [-1,1]){const h1=grp(R.head,x*.2,.4,0);h1.rotation.z=-x*.9;add(h1,GEO.cyl8,hm,.05,.16,.05,0,.08,0);const h2=grp(h1,0,.16,0);h2.rotation.z=x*1.1;add(h2,GEO.cone6,hm,.045,.2,.045,0,.1,0)}}
  if(o.spikes){const sm=mm(0x4a4a54);for(const A of [R.armL,R.armR])for(let i=0;i<3;i++){const c=add(A,GEO.cone4,sm,.04,.16,.04,(i-1)*.06,.12,0);c.rotation.z=(i-1)*.3}
   add(body,BOX,mm(0x8a7a6a),.4,.2,.05,0,1.32,.13);for(let i=0;i<3;i++)add(body,BOX,mm(0x6a5a4a),.38,.03,.06,0,1.24+i*.08,.14);const ch=mm(0x7a7a80);for(let i=0;i<6;i++)add(body,GEO.sph,ch,.035,.035,.035,-.15+i*.06,1.0,.13)}
+ // ancho de raza: se aplica a tronco y extremidades, nunca a manos/arma/escudo (el arma no se deforma)
+ const wr=(o.wide||1)/(o.tall||1);if(Math.abs(wr-1)>.01){const lim=new Set([R.legL,R.legR,R.kneeL,R.kneeR,R.armL,R.armR,R.elL,R.elR]);
+  for(const c of [...body.children]){if(c===R.head){continue}if(lim.has(c)){c.position.x*=wr;c.position.z*=wr}else{c.scale.x*=wr;c.scale.z*=wr;c.position.x*=wr;c.position.z*=wr}}
+  for(const g of lim)for(const c of g.children)if(c.isMesh){c.scale.x*=wr;c.scale.z*=wr}}
  buildWeapon(R,o.weapon,o.wglow);
  R.shadow=blob(root,.4*(o.scale||1));
  return R}
