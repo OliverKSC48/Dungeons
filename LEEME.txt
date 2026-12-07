@@ -34,7 +34,22 @@ abismo.html es un juego aparte: un action RPG en 3D en primera persona con mazmo
 Súbelo junto a los demás archivos y ábrelo en  https://TU-USUARIO.github.io/mazmorras/abismo.html
 Necesita internet para cargar el motor 3D (Three.js) la primera vez.
 - Menú de inicio con 4 ranuras de partida: «Continuar» vuelve a la última que jugaste y «Partidas» muestra cada héroe (nivel, arma, dónde está, dificultad, oro, lugares y reliquias, cuándo jugaste) con su figura en 3D para elegir, empezar una nueva en una ranura vacía o borrar (pide confirmación). Tu partida antigua pasa sola a la primera ranura.
-- Creas tu héroe a tu gusto (piel, pelo, barba, cabeza, complexión, atuendo, colores y capa). Sin clases: solo eliges el arma con la que empiezas (espada, bastón o arco). El arma equipada decide tu ataque básico y qué atributo da daño (Fuerza, Intelecto o Destreza). Puedes aprender cualquiera de las 9 habilidades con tus puntos y ponerlas en las teclas 1, 2 y 3 (inventario > Habilidades).
+- Creas tu héroe a tu gusto (raza, clase, piel, pelo, barba, cabeza, complexión, atuendo, colores y capa).
+- Razas (cambian atributos, tamaño y aspecto):
+  · Humano: +1 a todo. Versátil: +10% de experiencia y 1 punto de habilidad extra al empezar.
+  · Elfo: +3 Des, +2 Int, -1 Vit. Ágil: +6% de velocidad y +5% de crítico. Alto y esbelto, orejas puntiagudas.
+  · Enano: +2 Fue, +3 Vit, -1 Des. Robusto: +20% de armadura y +15% de oro. Bajo, ancho y con barba trenzada.
+  · Orco: +4 Fue, +2 Vit, -2 Int. Brutal: +8% de daño y +8% de vida. Piel verde y colmillos.
+  · Mediano: +3 Des, +1 Vit, -1 Fue. Afortunado: +8% de crítico y +25% de oro. Muy bajito.
+- Clases: hay una por cada arma. La clase da atributos y una pasiva, y además MAESTRÍA (+15% de daño) mientras llevas equipada el arma de tu clase. Puedes usar cualquier arma, pero sin maestría.
+  · Caballero (espada): +25% armadura y -8% de daño recibido.   · Bárbaro (hacha): robo de vida y +10% vida.
+  · Paladín (martillo): regeneración y +12% vida.               · Lancero (lanza): +8% velocidad y +10% daño.
+  · Asesino (dagas): +10% crítico y esquiva más a menudo.       · Mago (bastón): +25% maná y regenera maná más rápido.
+  · Hechicero (varita): +15% velocidad de ataque y +5% crítico. · Brujo (grimorio): +18% daño pero -10% vida.
+  · Cazador (arco): +8% crítico y +6% velocidad.                · Ballestero (ballesta): +15% daño y +10% armadura.
+  La ficha del personaje muestra tu raza, clase, pasivas y si la maestría está activa.
+- Las partidas antiguas pasan a ser Humano, con la clase del arma que llevaban equipada.
+- El arma equipada decide tu ataque básico y qué atributo da daño (Fuerza, Intelecto o Destreza). Puedes aprender cualquiera de las 9 habilidades con tus puntos y ponerlas en las teclas 1, 2 y 3 (inventario > Habilidades).
 - 10 tipos de arma, cada una con su ataque: Espada (tajo en arco), Hacha (tajo lento y amplio que empuja), Martillo (golpe en área que aturde), Lanza (estocada larga que atraviesa en línea), Dagas (golpes rapidísimos, +12% de crítico), Bastón (rayos), Varita (ráfaga de chispas), Grimorio (bolas de fuego que explotan y queman), Arco (flechas rápidas) y Ballesta (virotes potentes que atraviesan 3 enemigos). Fuerza mejora espada, hacha y martillo; Destreza, lanza, dagas, arco y ballesta; Intelecto, bastón, varita y grimorio.
 - Botín con 5 rarezas, inventario, atributos, mercader, cofres, santuarios y un jefe cada 4 pisos.
 - Mundo abierto: empiezas en la Aldea de Albor (mercader y fuente que cura) rodeada de 5 zonas (Prados, Bosque, Tundra, Yermo y Tierras Corruptas), cada una más difícil. Hay campamentos de enemigos, cofres y santuarios.

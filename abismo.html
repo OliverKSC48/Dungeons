@@ -51,7 +51,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #create .sheet{pointer-events:auto;width:min(430px,100%);background:linear-gradient(#17111ff2,#0e0a14f5);border:2px solid var(--line);border-radius:10px;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 40px #000}
 #create h2{font:900 28px/1.05 'Cinzel',serif;margin:0;color:#f3dcaa}
 .lbl{font-weight:800;font-size:14px;color:var(--gold);margin-bottom:6px}
-.clsrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.clsrow .cls{font-size:12px;padding:8px 2px;min-height:58px}
+.clsrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.cls small{font:600 10px/1 system-ui,sans-serif;color:var(--dim);letter-spacing:0}.cls.on small{color:#f3dcaa}.clsrow .cls{font-size:12px;padding:8px 2px;min-height:58px}
 .cls{border:2px solid var(--line);background:#1d1526;border-radius:8px;padding:10px 6px;text-align:center;font:700 15px 'Cinzel',serif;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .cls svg{width:26px;height:26px;fill:currentColor}
 .cls.on{border-color:var(--gold);background:#2e2136;color:#ffe2a8;box-shadow:0 0 0 2px #d9a95b33}
@@ -243,7 +243,9 @@ input[type=range]{width:200px;accent-color:#d9a95b;height:44px}
     <div><div class="lbl">Nombre</div><input type="text" id="nameIn" maxlength="16" autocomplete="off" value="Aldric"></div>
     <div id="lookEd" class="looked"></div>
     <button class="btn sm" id="bRand">🎲 Aspecto aleatorio</button>
-    <div><div class="lbl">Arma inicial</div><div class="clsrow" id="clsRow"></div></div>
+    <div><div class="lbl">Raza</div><div class="seg" id="raceRow" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div></div>
+    <p class="desc" id="raceDesc"></p>
+    <div><div class="lbl">Clase</div><div class="clsrow" id="clsRow"></div></div>
     <p class="desc" id="clsDesc"></p>
     <div class="statline" id="clsStats"></div>
     <div><div class="lbl">Dificultad</div><div class="seg" id="diffSeg"></div></div>
@@ -473,7 +475,7 @@ function updNums(dt){const W=innerWidth,H=innerHeight;for(let i=DN.length-1;i>=0
 function humanoid(o){
  // figura con proporciones de adulto (~1,85 m): cuello, codos, rodillas, manos y pies; la cabeza se dibuja a escala 0,72
  const R={mats:[],kind:'hum',restL:o.restL??-.15,restR:o.restR??-.2};const mm=c=>{const m=new THREE.MeshLambertMaterial({color:c});R.mats.push(m);return m};
- const root=R.root=new THREE.Group(),flip=R.flip=grp(root,0,.85,0),body=R.body=grp(flip,0,-.85,0);body.scale.setScalar(o.scale||1);R.baseY=.85;
+ const root=R.root=new THREE.Group(),flip=R.flip=grp(root,0,.85,0),body=R.body=grp(flip,0,-.85,0),sc0=o.scale||1;body.scale.set(sc0*(o.wide||1),sc0*(o.tall||1),sc0*(o.wide||1));R.baseY=.85;
  const th=o.thin,skel=th&&o.head==='skull',skin=mm(o.skin),cloth=mm(o.torso),legs=mm(o.legs||o.torso),arm=mm(o.arms||o.torso),dark=mm(o.dark||0x1a1418),trim=mm(o.trim||0xb08a4a);
  const sk2=mm(new THREE.Color(o.skin).multiplyScalar(.82).getHex());
  const limb=(p,m,r,len,y0=0,rz=r)=>add(p,GEO.cyl8,m,r,len,rz,0,y0-len/2,0),ball=(p,m,r,x=0,y=0,z=0)=>add(p,GEO.sph,m,r,r,r,x,y,z);
@@ -491,7 +493,7 @@ function humanoid(o){
  if(o.robe){add(body,GEO.robe,cloth,.37,1.0,.31,0,.56,0);add(body,GEO.robe,trim,.375,.06,.315,0,.09,0);add(body,BOX,trim,.06,.85,.02,0,.6,.27)}
  add(body,GEO.cyl8,skel?skin:sk2,skel?.035:.065,.13,skel?.035:.065,0,1.62,0);
  // cabeza
- R.head=grp(body,0,1.66,0);R.head.scale.setScalar(.72);add(R.head,BOX,skin,.4,.4,.4,0,.2,0);
+ R.head=grp(body,0,1.66,0);R.head.scale.set(.72*(o.headS||1)/(o.wide||1),.72*(o.headS||1)/(o.tall||1)*(o.tall<.9?1.08:1),.72*(o.headS||1)/(o.wide||1));add(R.head,BOX,skin,.4,.4,.4,0,.2,0);
  if(o.eyes){const em=G(o.eyes,3);add(R.head,BOX,skel?dark:sk2,.3,.1,.02,0,.22,.201);add(R.head,BOX,em,.08,.06,.02,-.09,.22,.207);add(R.head,BOX,em,.08,.06,.02,.09,.22,.207)}
  else{const wh=M(0xf2eee4),pu=M(0x1a1414);for(const x of [-.09,.09]){add(R.head,BOX,wh,.09,.05,.02,x,.22,.202);add(R.head,BOX,pu,.04,.05,.02,x,.22,.206);add(R.head,BOX,dark,.11,.025,.03,x,.275,.205)}}
  if(!skel){add(R.head,BOX,sk2,.07,.1,.08,0,.16,.22);add(R.head,BOX,M(0x7a3a34),.12,.025,.02,0,.08,.202);add(R.head,BOX,sk2,.04,.11,.08,-.215,.2,0);add(R.head,BOX,sk2,.04,.11,.08,.215,.2,0);add(R.head,BOX,skin,.34,.08,.34,0,-.01,.02)}
@@ -584,7 +586,7 @@ function buildWeapon(R,type,glow){
  if(type==='arco'){const b=R.bow=grp(R.handL,0,-.04,0);const arc=add(b,GEO.bowArc,wood,1,1,1);arc.rotation.set(0,Math.PI/2,Math.PI);add(b,BOX,M(0xeeeeee),.012,.012,1);add(b,BOX,M(0x3a2a1a),.07,.12,.08);if(gm)R.glow=add(b,GEO.oct,gm,.06,.06,.06,0,-.07,0);R.restL=-.55}
 }
 const LOOK_OPT={
- skin:{n:'Piel',sw:['#f3d2b3','#e0b090','#c68a5e','#9a6440','#6a4128','#9ec48a']},
+ skin:{n:'Piel',sw:['#f3d2b3','#e0b090','#c68a5e','#9a6440','#6a4128','#9ec48a','#6f8f4a','#8a9aa8']},
  hair:{n:'Pelo',seg:[['calvo','Calvo'],['corto','Corto'],['largo','Largo'],['cresta','Cresta']]},
  hairC:{n:'Color de pelo',sw:['#2a1a12','#6a3a1e','#b8742e','#e8c870','#d8d8d8','#b03028']},
  beard:{n:'Barba',seg:[['no','No'],['si','Sí']]},
@@ -594,18 +596,22 @@ const LOOK_OPT={
  color:{n:'Color principal',sw:['#c0392b','#2e6fd6','#2f9e5a','#8e44ad','#d4a017','#e8e8e8','#3a3a44','#8a5a3a']},
  color2:{n:'Color secundario',sw:['#4a3a30','#2a2a34','#6a6a74','#d8c8a0','#3a4a2a','#5a2030']},
  cape:{n:'Capa',seg:[['no','No'],['si','Sí']]}};
-const LOOK_DEF={skin:'#e0b090',hair:'corto',hairC:'#6a3a1e',beard:'no',head:'nada',body:'normal',outfit:'aventurero',color:'#c0392b',color2:'#4a3a30',cape:'si'};
+const LOOK_DEF={race:'humano',skin:'#e0b090',hair:'corto',hairC:'#6a3a1e',beard:'no',head:'nada',body:'normal',outfit:'aventurero',color:'#c0392b',color2:'#4a3a30',cape:'si'};
 const hx=c=>new THREE.Color(c).getHex();
 function lookRig(L,wt,glow){L=Object.assign({},LOOK_DEF,L||{});const c1=hx(L.color),c2=hx(L.color2),arm=L.outfit==='armadura';
  const o={skin:hx(L.skin),torso:arm?0x8a8f9c:c1,legs:c2,arms:arm?0x7a7f8c:c1,thin:L.body==='delgada',scale:L.body==='fuerte'?1.08:L.body==='delgada'?.97:1,robe:L.outfit==='tunica',trim:arm?c1:0xd9a95b,
   pauldron:arm?0xb8bcc6:L.body==='fuerte'?c2:undefined,weapon:wt||'espada',wglow:glow??(wt==='baston'?0x9ab8ff:null),cape:L.cape==='si'?c1:undefined,shield:arm&&wt==='espada'?c1:undefined,restR:wt==='baston'||wt==='lanza'?-.35:undefined};
  if(L.head==='capucha'){o.head='hood';o.hood=c1}else if(L.head==='sombrero'){o.head='hat';o.hat=c1}else if(L.head==='casco'){o.head='helmet';o.helm=0x9aa0ac;o.plume=c1}
+ const RZ=RAZAS[L.race]||RAZAS.humano;o.tall=RZ.tall||1;o.wide=RZ.wide||1;if(RZ.thin)o.thin=true;if(L.race==='mediano')o.headS=1.12;if(L.race==='enano')o.headS=1.05;
  const R=humanoid(o),hm=M(hx(L.hairC)),H=R.head,cov=L.head==='casco'||L.head==='capucha';
+ if(L.race==='elfo'&&L.head!=='capucha'&&L.head!=='casco')for(const x of [-1,1]){const e=add(H,GEO.cone4,M(hx(L.skin)),.07,.36,.05,x*.3,.3,-.02);e.rotation.set(-.4,0,-x*1.15)}
+ if(L.race==='orco'){const tk=M(0xf0e6c8);for(const x of [-1,1]){const t=add(H,GEO.cone4,tk,.03,.12,.03,x*.1,.12,.23);t.rotation.x=-.25}add(H,BOX,M(new THREE.Color(hx(L.skin)).multiplyScalar(.8).getHex()),.42,.07,.1,0,.3,.19)}
+ if(L.race==='mediano'&&!cov)for(const x of [-1,1])add(H,GEO.sph,M(hx(L.skin)),.05,.09,.04,x*.22,.22,-.01);
  if(!cov&&L.hair==='corto'){add(H,BOX,hm,.44,.1,.44,0,.43,0);add(H,BOX,hm,.44,.3,.08,0,.28,-.2)}
  if(!cov&&L.hair==='largo'){add(H,BOX,hm,.44,.1,.44,0,.43,0);add(H,BOX,hm,.44,.62,.1,0,.12,-.21);add(H,BOX,hm,.06,.42,.34,-.22,.2,-.04);add(H,BOX,hm,.06,.42,.34,.22,.2,-.04)}
  if(!cov&&L.hair==='cresta')add(H,BOX,hm,.09,.16,.42,0,.47,0);
  if(L.hair!=='calvo'&&L.head==='sombrero')add(H,BOX,hm,.44,.26,.08,0,.22,-.2);
- if(L.beard==='si'){add(H,BOX,hm,.36,.15,.06,0,.05,.215);add(H,BOX,hm,.06,.16,.18,-.18,.1,.13);add(H,BOX,hm,.06,.16,.18,.18,.1,.13)}
+ if(L.beard==='si'){add(H,BOX,hm,.36,.15,.06,0,.05,.215);add(H,BOX,hm,.06,.16,.18,-.18,.1,.13);add(H,BOX,hm,.06,.16,.18,.18,.1,.13);if(L.race==='enano'){add(H,BOX,hm,.34,.3,.08,0,-.12,.2);add(H,GEO.cone4,hm,.12,.22,.05,0,-.36,.19).rotation.x=Math.PI;for(const x of [-1,1])add(H,GEO.sph,M(0xd9a95b),.03,.03,.03,x*.07,-.2,.25)}}
  return R}
 function heroRig(cls,color,glow){
  if(cls==='guerrero')return humanoid({skin:0xe0b090,torso:0x8a8f9c,legs:0x4a3a30,arms:0x7a7f8c,pauldron:0xb8bcc6,head:'helmet',helm:0x9aa0ac,plume:color,cape:color,weapon:'espada',shield:color,wglow:glow});
@@ -684,6 +690,27 @@ const WTY={espada:{n:'Espada',main:'fue',atk:.5,look:'guerrero',d:'golpes en arc
  grimorio:{n:'Grimorio',main:'int',atk:.8,look:'arcanista',d:'bolas de fuego lentas que explotan en área y queman, daño con Intelecto'},
  arco:{n:'Arco',main:'des',atk:.34,look:'cazador',d:'dispara flechas rápidas, daño con Destreza'},
  ballesta:{n:'Ballesta',main:'des',atk:.9,look:'cazador',d:'virotes lentos y potentes que atraviesan hasta 3 enemigos, daño con Destreza'}};
+// clases: una por arma. Dan atributos, una pasiva y +15% de daño (maestría) mientras llevas su arma
+const CLASES={
+ espada:{n:'Caballero',a:{fue:2,vit:3},p:'Bastión',pd:'+25% de armadura y todo el daño recibido se reduce un 8%',m:{armorp:25,dr:8}},
+ hacha:{n:'Bárbaro',a:{fue:4,vit:1},p:'Sed de sangre',pd:'robas el 4% del daño como vida y +10% de vida máxima',m:{ls:4,hpp:10}},
+ martillo:{n:'Paladín',a:{fue:3,vit:2},p:'Fe inquebrantable',pd:'+1,5 de vida por segundo y +12% de vida máxima',m:{reg:1.5,hpp:12}},
+ lanza:{n:'Lancero',a:{des:3,fue:2},p:'Alcance',pd:'+8% de velocidad de movimiento y +10% de daño',m:{vel:8,dmgp:10}},
+ dagas:{n:'Asesino',a:{des:5},p:'Sombra',pd:'+10% de crítico y la voltereta se recarga un 35% antes',m:{crit:10,dodge:35}},
+ baston:{n:'Mago',a:{int:4,vit:1},p:'Fuente arcana',pd:'+25% de energía y la recuperas un 35% más rápido',m:{mpp:25,mpr:35}},
+ varita:{n:'Hechicero',a:{int:3,des:2},p:'Celeridad',pd:'atacas un 15% más rápido y +5% de crítico',m:{aspd:15,crit:5}},
+ grimorio:{n:'Brujo',a:{int:5},p:'Pacto oscuro',pd:'+18% de daño a cambio de −10% de vida máxima',m:{dmgp:18,hpp:-10}},
+ arco:{n:'Cazador',a:{des:4,vit:1},p:'Ojo certero',pd:'+8% de crítico y +6% de velocidad de movimiento',m:{crit:8,vel:6}},
+ ballesta:{n:'Ballestero',a:{des:3,fue:2},p:'Tirador',pd:'+15% de daño y +10% de armadura',m:{dmgp:15,armorp:10}}};
+const RAZAS={
+ humano:{n:'Humano',a:{fue:1,des:1,int:1,vit:1},p:'Versátil',pd:'+10% de experiencia y empiezas con 1 punto de habilidad más',m:{xp:10},sp:1},
+ elfo:{n:'Elfo',a:{des:3,int:2,vit:-1},p:'Gracia élfica',pd:'+6% de velocidad de movimiento y +5% de crítico',m:{vel:6,crit:5},tall:1.04,thin:1},
+ enano:{n:'Enano',a:{fue:2,vit:3,des:-1},p:'Piel de piedra',pd:'+20% de armadura y +15% de oro',m:{armorp:20,gold:15},tall:.8,wide:1.12},
+ orco:{n:'Orco',a:{fue:4,vit:2,int:-2},p:'Brutalidad',pd:'+8% de daño y +8% de vida máxima',m:{dmgp:8,hpp:8},tall:1.06,wide:1.1},
+ mediano:{n:'Mediano',a:{des:3,vit:1,fue:-1},p:'Buena estrella',pd:'+8% de crítico y +25% de oro',m:{crit:8,gold:25},tall:.72,wide:1.02}};
+const RACE=()=>RAZAS[(hero&&hero.look&&hero.look.race)||'humano']||RAZAS.humano,CLS=()=>CLASES[hero&&hero.cls]||CLASES.espada;
+function clsMods(){const m={},add2=o=>{for(const k in o)m[k]=(m[k]||0)+o[k]};add2(CLS().m);add2(RACE().m);if(hero&&WT()===hero.cls)m.dmgp=(m.dmgp||0)+15;return m}
+const attrTxt=a=>Object.entries(a).map(([k,v])=>`${v>0?'+':''}${v} ${{fue:'Fue',des:'Des',int:'Int',vit:'Vit'}[k]}`).join(', ');
 const MPH={espada:3,hacha:4,martillo:6,lanza:3,dagas:1.5};
 const WCLS={guerrero:'espada',arcanista:'baston',cazador:'arco'};
 const SCHOOLS=[['Guerra',['torbellino','carga','grito']],['Arcano',['fuego','hielo','meteoro']],['Caza',['multi','trampa','lluvia']]];
@@ -750,15 +777,15 @@ const wIco=c=>c==='guerrero'?'espada':c==='arcanista'?'baston':'arco';
 
 // ================= HÉROE =================
 let hero=null,S={};const P={x:0,z:0,r:.42,face:0,R:null,cds:[0,0,0],cdk:{},atkCd:0,dodgeCd:0,potCd:0,invuln:0,roll:null,dash:null,spin:0,buff:{},faceT:0,regT:0,hurtT:0,jy:0,jv:0,dead:false};
-function newHero(name,wt,look,diff,hc){hero={v:3,wsz:WSZ,name,color:look.color,look:Object.assign({},look),diff,hc,bar:[null,null,null],lvl:1,xp:0,pts:0,sp:0,attr:{fue:0,des:0,int:0,vit:0},skills:{},gold:30,pots:3,bag:[],eq:{},floor:1,best:1,kills:0,deaths:0,shop:null,shopF:0,zone:'mundo',dprog:{},cleared:{},wopen:[],wd:[],wdone:[],wrev:[],seed:ri(1,1e9),wexp:null,wx:null,wz:null};
- hero.sp=1;const w=genItem(1,0,'arma',0,wt);hero.eq.arma=w;recalc();P.hp=S.maxHp;P.mp=S.maxMp}
+function newHero(name,wt,look,diff,hc){hero={v:3,wsz:WSZ,cls:wt,name,color:look.color,look:Object.assign({},look),diff,hc,bar:[null,null,null],lvl:1,xp:0,pts:0,sp:0,attr:{fue:0,des:0,int:0,vit:0},skills:{},gold:30,pots:3,bag:[],eq:{},floor:1,best:1,kills:0,deaths:0,shop:null,shopF:0,zone:'mundo',dprog:{},cleared:{},wopen:[],wd:[],wdone:[],wrev:[],seed:ri(1,1e9),wexp:null,wx:null,wz:null};
+ hero.sp=1+(RACE().sp||0);const w=genItem(1,0,'arma',0,wt);hero.eq.arma=w;recalc();P.hp=S.maxHp;P.mp=S.maxMp}
 function xpNeed(l){return Math.floor(40*Math.pow(l,1.55))}
-function recalc(){const C=HB,W=WTY[WT()],a={};for(const k in C.base)a[k]=C.base[k]+hero.attr[k];let dmgW=0,armor=0,hp=0,mp=0,crit=0,vel=0,ls=0,reg=0,dmgp=0;
+function recalc(){const C=HB,W=WTY[WT()],a={},X=clsMods(),CA=CLS().a,RA=RACE().a;for(const k in C.base)a[k]=C.base[k]+hero.attr[k]+(CA[k]||0)+(RA[k]||0);let dmgW=0,armor=0,hp=0,mp=0,crit=X.crit||0,vel=X.vel||0,ls=X.ls||0,reg=X.reg||0,dmgp=X.dmgp||0;
  for(const s of SLOTS){const it=hero.eq[s];if(!it)continue;if(it.base.dmg)dmgW+=it.base.dmg;if(it.base.armor)armor+=it.base.armor;
   for(const f of it.aff){const v=f.v;switch(f.k){case 'fue':case 'des':case 'int':case 'vit':a[f.k]+=v;break;case 'vida':hp+=v;break;case 'mana':mp+=v;break;case 'crit':crit+=v;break;case 'vel':vel+=v;break;case 'robo':ls+=v;break;case 'regen':reg+=v;break;case 'arm':armor+=v;break;case 'dmgp':dmgp+=v;break}}}
- S={a,maxHp:Math.round(C.hp+a.vit*10+(hero.lvl-1)*8+hp),maxMp:Math.round(C.mp+a.int*3+(hero.lvl-1)*2+mp),
-  dmg:(4+dmgW)*(1+a[W.main]*.035)*(1+dmgp/100),crit:Math.min(75,5+a.des*.25+crit+(WT()==='dagas'?12:0)),armor:Math.round(armor+a.fue*.5),spd:C.spd*(1+Math.min(40,vel)/100),
-  atk:W.atk/(1+a.des*.006+vel/200),ls:ls,regen:.4+reg+a.vit*.05,mpReg:3+a.int*.08,dodgeCd:.9};
+ S={a,X,maxHp:Math.round((C.hp+a.vit*10+(hero.lvl-1)*8+hp)*(1+(X.hpp||0)/100)),maxMp:Math.round((C.mp+a.int*3+(hero.lvl-1)*2+mp)*(1+(X.mpp||0)/100)),
+  dmg:(4+dmgW)*(1+a[W.main]*.035)*(1+dmgp/100),crit:Math.min(75,5+a.des*.25+crit+(WT()==='dagas'?12:0)),armor:Math.round((armor+a.fue*.5)*(1+(X.armorp||0)/100)),spd:C.spd*(1+Math.min(40,vel)/100),
+  atk:W.atk/(1+a.des*.006+vel/200)/(1+(X.aspd||0)/100),ls:ls,regen:.4+reg+a.vit*.05,mpReg:(3+a.int*.08)*(1+(X.mpr||0)/100),dodgeCd:.9*(1-(X.dodge||0)/100),dr:X.dr||0};
  if(P.hp!=null){P.hp=Math.min(P.hp,S.maxHp);P.mp=Math.min(P.mp,S.maxMp)}}
 function save(){if(!hero||P.dead)return;hero.hp=Math.round(P.hp);hero.mp=Math.round(P.mp);if(WORLD&&floorGroup){hero.wx=P.x;hero.wz=P.z;hero.wface=P.face;hero.wexp=encExp()}hero.ts=Date.now();store.set(slotK(curSlot),hero);store.set('abismo_last',curSlot)}
 let IID=1;
@@ -1347,10 +1374,10 @@ function kill(e){if(e.dead)return;e.dead=true;e.dt=0;e.hb.visible=false;const f=
  if(Math.random()<(e.elite?.7:.1)*L)dropItem(e.x,e.z,genItem(f+ri(0,1),e.elite?1:0));if(Math.random()<.05*L)dropPot(e.x,e.z);
  if(e.boss){$('bossbox').classList.add('hide');banner('¡Victoria!',e.boss.n+' ha caído');sfx('lvl');shake(1);flashL(e.x,e.z,e.boss.light,120,.8);
   for(let i=0;i<3;i++)later(.2+i*.15,()=>dropItem(e.x+rand(-1,1),e.z+rand(-1,1),genItem(f+2,2,null,i===0?3:1)));dropGold(e.x,e.z,80+f*20);makeChest(e.x+2,e.z,true);stairs.active=true;stairs.ls.i=18;boss=null;if(e.ls)e.ls.i=0;if(dungeonDone()){hero.cleared[curDungeon()]=1;later(2.8,()=>banner('Mazmorra completada','El portal azul te devolverá a la superficie'))}save()}}
-function gainXp(x){hero.xp+=x;num(P.x,2.4,P.z,'+'+x+' xp','xp');while(hero.xp>=xpNeed(hero.lvl)){hero.xp-=xpNeed(hero.lvl);hero.lvl++;hero.pts+=3;hero.sp+=1;recalc();P.hp=S.maxHp;P.mp=S.maxMp;
+function gainXp(x){x=Math.round(x*(1+((S.X&&S.X.xp)||0)/100));hero.xp+=x;num(P.x,2.4,P.z,'+'+x+' xp','xp');while(hero.xp>=xpNeed(hero.lvl)){hero.xp-=xpNeed(hero.lvl);hero.lvl++;hero.pts+=3;hero.sp+=1;recalc();P.hp=S.maxHp;P.mp=S.maxMp;
  banner('¡Nivel '+hero.lvl+'!','+3 atributos · +1 punto de habilidad');sfx('lvl');emit(P.x,.5,P.z,40,0xffd040,{spd:3,life:1,up:6,size:.14});shock(P.x,P.z,3,0xffd040);
  for(const id in SKILLS){if(SKILLS[id].lv===hero.lvl)toast('Ya puedes aprender: '+SKILLS[id].n,'#7dff9b')}updDots();buildSkillUI();save()}}
-function hurt(amt,src){if(P.dead||P.invuln>0||P.roll||P.dash)return;let a=amt*100/(100+S.armor*(P.buff.ira?1.5:1));if(P.buff.escudo)a*=.6;a=Math.max(1,Math.round(a*rand(.9,1.1)));
+function hurt(amt,src){if(P.dead||P.invuln>0||P.roll||P.dash)return;let a=amt*100/(100+S.armor*(P.buff.ira?1.5:1))*(1-(S.dr||0)/100);if(P.buff.escudo)a*=.6;a=Math.max(1,Math.round(a*rand(.9,1.1)));
  P.hp-=a;P.invuln=.25;P.hurtT=.3;num(P.x,2.2,P.z,a,'p');if(src&&src.x!=null){const rel=angLerp(0,Math.atan2(src.x-P.x,src.z-P.z)-P.face,1),h=$('hd');h.style.transform=`rotate(${(-rel*180/Math.PI).toFixed(0)}deg)`;h.style.transition='none';h.style.opacity=1;requestAnimationFrame(()=>{h.style.transition='opacity .9s';h.style.opacity=0})}sfx('hurt');shake(.22);$('vig').style.transition='none';$('vig').style.opacity=.55;requestAnimationFrame(()=>{$('vig').style.transition='opacity .4s';$('vig').style.opacity=0});
  if(P.hp<=0){P.hp=0;die()}}
 function where(){if(WORLD)return (BIO[curBio]||BIO[0]).n;const D=DUNG[curDungeon()];return D.n+' (piso '+(hero.floor-D.f0+1)+')'}
@@ -1421,7 +1448,7 @@ function dropItem(x,z,it){const g=grp(floorGroup,x,0,z),c=RCOL[it.rar];const s=a
 function updPickups(dt){for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];p.t+=dt;if(p.vy!==0||p.y>0){p.vy-=20*dt;p.y+=p.vy*dt;const ox=p.x,oz=p.z;p.x+=p.vx*dt;p.z+=p.vz*dt;if(solid(toT(p.x),toT(p.z))){p.x=ox;p.z=oz}if(p.y<=0){p.y=0;p.vy=0;p.vx=p.vz=0}}
  p.g.position.set(p.x,GY(p.x,p.z)+p.y+(p.y===0?Math.sin(p.t*3)*.06:0),p.z);if(p.s)p.s.rotation.y+=dt*2;const d=Math.hypot(P.x-p.x,P.z-p.z);if(p.t<.5||P.dead)continue;
  if(p.kind==='gold'&&d<3){p.x+=(P.x-p.x)*dt*6;p.z+=(P.z-p.z)*dt*6}
- if(d<1.1){if(p.kind==='gold'){hero.gold+=p.amt;num(P.x,2.2,P.z,'+'+p.amt,'c');sfx('gold')}else if(p.kind==='pot'){if(hero.pots>=8){continue}hero.pots++;toast('Poción de vida','#ff7a95');sfx('pick')}
+ if(d<1.1){if(p.kind==='gold'){const ga=Math.round(p.amt*(1+((S.X&&S.X.gold)||0)/100));hero.gold+=ga;num(P.x,2.2,P.z,'+'+ga,'c');sfx('gold')}else if(p.kind==='pot'){if(hero.pots>=8){continue}hero.pots++;toast('Poción de vida','#ff7a95');sfx('pick')}
   else{if(hero.bag.length>=24){if(!p.full){toast('Inventario lleno','#ff7a7a');p.full=1}continue}hero.bag.push(p.it);toast(p.it.name,'#'+RCOL[p.it.rar].toString(16).padStart(6,'0'));sfx('pick');$('invDot').classList.remove('hide')}
   floorGroup.remove(p.g);pickups.splice(i,1)}}}
 function breakBarrel(b){b.broken=true;floorGroup.remove(b.g);emit(b.x,.5,b.z,14,0x8a6a3a,{spd:4,life:.6,size:.16,glow:1});sfx('hit');const f=AREA_LV;if(Math.random()<.4)dropGold(b.x,b.z,ri(2,5)+f);if(Math.random()<.07)dropPot(b.x,b.z);if(Math.random()<.04)dropItem(b.x,b.z,genItem(f,0))}
@@ -1522,7 +1549,7 @@ function updPlayer(dt){const R=P.R;
 
 // ================= CÁMARA Y LUCES =================
 const _vv=new THREE.Vector3(),camOff=new THREE.Vector3(),camPos=new THREE.Vector3(),camLook=new THREE.Vector3();let camInit=false;
-function updCamera(dt){const t=performance.now()/1000;let ey=1.62+(P.roll?-.4*Math.sin((1-P.roll.t/.38)*Math.PI):0)+Math.abs(Math.cos(P.bob||0))*.05,rz=0;
+function updCamera(dt){const t=performance.now()/1000;let ey=1.62*(hero?(RACE().tall||1):1)+(P.roll?-.4*Math.sin((1-P.roll.t/.38)*Math.PI):0)+Math.abs(Math.cos(P.bob||0))*.05,rz=0;
  if(P.vista&&!P.dead){const V=P.vista;V.t+=dt;const k=V.t,q=k<1.3?k/1.3:k<5?1:Math.max(0,1-(k-5)/1.3);V.q=q*q*(3-2*q);if(k>1.3&&k<5)P.face+=dt*1.7;if(k>6.3)P.vista=null}
  if(P.dead){P.deadT=(P.deadT||0)+dt;const k=Math.min(1,P.deadT*2.5);ey=lerp(1.62,.35,k);rz=.5*k}
  camera.position.set(P.x,ey+GY(P.x,P.z)+(P.jy||0),P.z);
@@ -1613,7 +1640,7 @@ function renderSkills(){const sm="style=\"color:var(--dim);font:600 13px 'Alegre
  $('tab_sk').querySelectorAll('[data-bar]').forEach(b=>b.onclick=()=>{const i=+b.dataset.bar,id=b.dataset.id,o=hero.bar.indexOf(id);if(o===i)hero.bar[i]=null;else{if(o>=0)hero.bar[o]=hero.bar[i];hero.bar[i]=id}sfx('ui');buildSkillUI();renderSkills();save()})}
 function renderStats(){const m=WTY[WT()].main,A=[['fue','Fuerza','Daño con espadas, hachas y martillos, y armadura'+(m==='fue'?' (tu arma)':'')],['des','Destreza','Daño con arcos, ballestas, lanzas y dagas, crítico y velocidad de ataque'+(m==='des'?' (tu arma)':'')],['int','Intelecto','Daño con bastones, varitas y grimorios, energía y su regeneración'+(m==='int'?' (tu arma)':'')],['vit','Vitalidad','Vida y regeneración']];
  $('tab_st').innerHTML=`<div class="stg"><div><div class="lbl">Puntos de atributo: ${hero.pts}</div>${A.map(([k,n,d])=>`<div class="attr"><div><b>${S.a[k]}</b> ${n}<small>${d}</small></div><button class="btn" data-at="${k}" ${hero.pts<=0?'disabled':''} aria-label="Subir ${n}">+</button></div>`).join('')}</div>
- <div><div class="lbl">${esc(hero.name)} · nivel ${hero.lvl} · ${WTY[WT()].n} · ${DIFF[hero.diff].n}${hero.hc?' · Extremo':''}</div><div class="der"><span>Vida</span><b>${S.maxHp}</b><span>Energía</span><b>${S.maxMp}</b><span>Daño</span><b>${Math.round(S.dmg)}</b><span>Crítico</span><b>${S.crit.toFixed(1)}%</b><span>Armadura</span><b>${S.armor} (−${Math.round(100-10000/(100+S.armor))}% daño)</b><span>Ataques por segundo</span><b>${(1/S.atk).toFixed(2)}</b><span>Velocidad</span><b>${S.spd.toFixed(1)}</b><span>Robo de vida</span><b>${S.ls}%</b><span>Regeneración</span><b>${S.regen.toFixed(1)}/s</b><span>Experiencia</span><b>${hero.xp} / ${xpNeed(hero.lvl)}</b><span>Piso récord</span><b>${hero.best}</b><span>Enemigos derrotados</span><b>${hero.kills}</b></div></div></div>`;
+ <div><div class="lbl">${esc(hero.name)} · nivel ${hero.lvl} · ${RACE().n} ${CLS().n.toLowerCase()} · ${DIFF[hero.diff].n}${hero.hc?' · Extremo':''}</div><p class="desc" style="font-size:13px;margin:4px 0"><i>${CLS().p}</i>: ${CLS().pd}. <i>${RACE().p}</i>: ${RACE().pd}. <i>Maestría</i> (${WTY[hero.cls]?WTY[hero.cls].n.toLowerCase():''}): ${WT()===hero.cls?'<b style="color:#8f8">activa</b>, +15% de daño':'inactiva: equipa tu arma de clase'}.</p><div class="der"><span>Vida</span><b>${S.maxHp}</b><span>Energía</span><b>${S.maxMp}</b><span>Daño</span><b>${Math.round(S.dmg)}</b><span>Crítico</span><b>${S.crit.toFixed(1)}%</b><span>Armadura</span><b>${S.armor} (−${Math.round(100-10000/(100+S.armor))}% daño)</b><span>Ataques por segundo</span><b>${(1/S.atk).toFixed(2)}</b><span>Velocidad</span><b>${S.spd.toFixed(1)}</b><span>Robo de vida</span><b>${S.ls}%</b><span>Regeneración</span><b>${S.regen.toFixed(1)}/s</b><span>Experiencia</span><b>${hero.xp} / ${xpNeed(hero.lvl)}</b><span>Piso récord</span><b>${hero.best}</b><span>Enemigos derrotados</span><b>${hero.kills}</b></div></div></div>`;
  $('tab_st').querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{if(hero.pts<=0)return;hero.pts--;hero.attr[b.dataset.at]++;const oh=S.maxHp;recalc();P.hp+=S.maxHp-oh;sfx('ui');renderStats();updDots();save()})}
 function updDots(){$('skDot').classList.toggle('hide',!Object.keys(SKILLS).some(learnable));$('stDot').classList.toggle('hide',!hero.pts)}
 function openPanel(tab){if(state!=='play'&&state!=='panel')return;state='panel';selItem=null;showOv('panel');setTab(tab||curTab);$('invDot').classList.add('hide');touchReset()}
@@ -1693,7 +1720,7 @@ function openSlots(){initAudio();sfx('ui');state='slots';show('slots');$('slDesc
 function renderSlots(){let h='';for(let i=0;i<NSLOT;i++){const s=slotGet(i),on=i===slSel?' on':'';
   if(!s){h+=`<div class="slot empty${on}" data-sl="${i}" role="button" tabindex="0"><div class="sic">+</div><div><b>Ranura ${i+1}</b><span class="sl2">Vacía</span></div><div class="sbt"><button class="btn sm pri" data-new="${i}">Nueva partida</button></div></div>`;continue}
   const wt=(s.eq&&s.eq.arma&&s.eq.arma.wt)||'espada',W=WTY[wt]||WTY.espada,nd=(s.wd||[]).length,rel=(s.wdone||[]).filter(x=>x.startsWith('cumbre')).length;
-  h+=`<div class="slot${on}" data-sl="${i}" role="button" tabindex="0"><div class="sic">${svg(wt)}</div><div><b>${esc(s.name)}</b><span class="sl1">Nivel ${s.lvl} · ${W.n} · ${esc(slotWhere(s))}</span>
+  h+=`<div class="slot${on}" data-sl="${i}" role="button" tabindex="0"><div class="sic">${svg(wt)}</div><div><b>${esc(s.name)}</b><span class="sl1">Nivel ${s.lvl} · ${(RAZAS[(s.look&&s.look.race)||'humano']||RAZAS.humano).n} ${((CLASES[s.cls]||CLASES[wt]||CLASES.espada).n).toLowerCase()} · ${esc(slotWhere(s))}</span>
    <span class="sl2">${(DIFF[s.diff]||DIFF.normal).n}${s.hc?' · <span class="hc">Extremo</span>':''} · ${s.gold} oro · ${nd} lugares · ${rel} reliquias${s.ts?' · '+ago(s.ts):''}</span></div>
    <div class="sbt"><button class="btn sm" data-del="${i}">${slDel===i?'¿Borrar de verdad?':'Borrar'}</button><button class="btn sm pri" data-play="${i}">Jugar</button></div></div>`}
  $('slotList').innerHTML=h;
@@ -1710,20 +1737,25 @@ $('bSlots').onclick=openSlots;$('bSlBack').onclick=()=>{sfx('ui');pvSel=null;sta
 $('bCont').onclick=()=>{const l=lastSlot();if(l>=0)playSlot(l)}
 function migrate(h){h.shop=h.shop||null;if(!h.zone){h.zone='mundo';h.dprog={};h.cleared={};DUNG.forEach((D,i)=>{if(h.best>=D.f0)h.dprog[i]=Math.min(h.best,D.endless?h.best:D.f0+3);if(!D.endless&&h.best>D.f0+3)h.cleared[i]=1})}h.dprog=h.dprog||{};h.cleared=h.cleared||{};h.wopen=h.wopen||[];h.wd=h.wd||[];h.wdone=h.wdone||[];h.wrev=h.wrev||[];if(h.wsz!==WSZ){if(h.wsz||h.wx!=null){h.wx=h.wz=null;h.wexp=null;h.wrev=[]}h.wsz=WSZ}h.seed=h.seed||ri(1,1e9);
  if(!h.bar){const ow=WCLS[h.cls]||'espada',old={guerrero:['torbellino','carga','grito'],arcanista:['fuego','hielo','meteoro'],cazador:['multi','trampa','lluvia']}[h.cls]||[];h.bar=[0,1,2].map(i=>h.skills[old[i]]?old[i]:null);for(const it of [...Object.values(h.eq),...h.bag])if(it&&it.slot==='arma'&&!it.wt)it.wt=ow;delete h.cls}
- if(!h.look)h.look=Object.assign({},LOOK_DEF,{color:h.color||LOOK_DEF.color})};
+ if(!h.look)h.look=Object.assign({},LOOK_DEF,{color:h.color||LOOK_DEF.color});if(!h.look.race)h.look.race='humano';if(!CLASES[h.cls])h.cls=(h.eq&&h.eq.arma&&h.eq.arma.wt)||'espada'};
 $('bBack').onclick=()=>{openSlots()};
 // creación
 const COLORS=['#c0392b','#2e6fd6','#2f9e5a','#8e44ad','#d4a017','#e8e8e8'];let cr={wt:'espada',look:Object.assign({},LOOK_DEF),diff:'normal'};
-function renderCreate(){$('clsRow').innerHTML=Object.entries(WTY).map(([k,W])=>`<button class="cls ${cr.wt===k?'on':''}" data-c="${k}">${svg(k)}${W.n}</button>`).join('');
- $('clsDesc').textContent=WTY[cr.wt].n+': '+WTY[cr.wt].d+'. No hay clases: el arma solo es tu punto de partida. Puedes cambiarla cuando quieras, repartir tus atributos como prefieras y aprender cualquier habilidad para hacerte tu propia build.';
- $('clsStats').innerHTML=`<span>Vida <b>${HB.hp+HB.base.vit*10}</b></span><span>Energía <b>${HB.mp+HB.base.int*3}</b></span><span>Fue <b>${HB.base.fue}</b></span><span>Des <b>${HB.base.des}</b></span><span>Int <b>${HB.base.int}</b></span><span>Vit <b>${HB.base.vit}</b></span><span>1 punto de habilidad para empezar</span>`;
+function renderCreate(){const C=CLASES[cr.wt],W=WTY[cr.wt],RZ=RAZAS[cr.look.race]||RAZAS.humano;
+ $('raceRow').innerHTML=Object.entries(RAZAS).map(([k,Z])=>`<button data-rz="${k}" class="${(cr.look.race||'humano')===k?'on':''}">${Z.n}</button>`).join('');
+ $('raceDesc').innerHTML=`<b>${RZ.n}</b>: ${attrTxt(RZ.a)}. <i>${RZ.p}</i>: ${RZ.pd}.`;
+ $('clsRow').innerHTML=Object.entries(CLASES).map(([k,c])=>`<button class="cls ${cr.wt===k?'on':''}" data-c="${k}">${svg(k)}${c.n}<small>${WTY[k].n}</small></button>`).join('');
+ $('clsDesc').innerHTML=`<b>${C.n}</b> (${W.n.toLowerCase()}): ${W.d}. ${attrTxt(C.a)}. <i>${C.p}</i>: ${C.pd}. <i>Maestría</i>: +15% de daño mientras lleves su arma. Puedes usar cualquier otra arma y aprender cualquier habilidad, pero sin la maestría.`;
+ const at={};for(const k in HB.base)at[k]=HB.base[k]+(C.a[k]||0)+(RZ.a[k]||0);const hpp=((C.m.hpp||0)+(RZ.m.hpp||0))/100;
+ $('clsStats').innerHTML=`<span>Vida <b>${Math.round((HB.hp+at.vit*10)*(1+hpp))}</b></span><span>Energía <b>${Math.round((HB.mp+at.int*3)*(1+(C.m.mpp||0)/100))}</b></span><span>Fue <b>${at.fue}</b></span><span>Des <b>${at.des}</b></span><span>Int <b>${at.int}</b></span><span>Vit <b>${at.vit}</b></span><span>${1+(RZ.sp||0)} punto${RZ.sp?'s':''} de habilidad para empezar</span>`;
+ $('raceRow').querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{const r=b.dataset.rz;cr.look.race=r;if(r==='orco'&&!['#9ec48a','#6f8f4a','#8a9aa8'].includes(cr.look.skin))cr.look.skin='#6f8f4a';if(r!=='orco'&&['#6f8f4a'].includes(cr.look.skin))cr.look.skin='#e0b090';if(r==='enano')cr.look.beard='si';sfx('ui');renderCreate();setPv('create')});
  $('lookEd').innerHTML=Object.entries(LOOK_OPT).map(([k,O])=>`<div><div class="lbl">${O.n}</div>`+(O.sw?`<div class="swrow">${O.sw.map(c=>`<button class="sw sm ${cr.look[k]===c?'on':''}" data-lk="${k}" data-v="${c}" style="background:${c}" aria-label="${O.n} ${c}"></button>`).join('')}</div>`
   :`<div class="seg ${O.seg.length===2?'s2':O.seg.length===4?'s4':''}">${O.seg.map(([v,t])=>`<button data-lk="${k}" data-v="${v}" class="${cr.look[k]===v?'on':''}">${t}</button>`).join('')}</div>`)+'</div>').join('');
  $('lookEd').querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{cr.look[b.dataset.lk]=b.dataset.v;sfx('ui');renderCreate();setPv('create')});
  $('diffSeg').innerHTML=Object.entries(DIFF).map(([k,D])=>`<button data-d="${k}" class="${cr.diff===k?'on':''}">${D.n}</button>`).join('');
  $('clsRow').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cr.wt=b.dataset.c;sfx('ui');renderCreate();setPv('create')});
  $('diffSeg').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{cr.diff=b.dataset.d;sfx('ui');renderCreate()})}
-$('bRand').onclick=()=>{for(const [k,O] of Object.entries(LOOK_OPT))cr.look[k]=O.sw?pick(O.sw):pick(O.seg)[0];sfx('ui');renderCreate();setPv('create')};
+$('bRand').onclick=()=>{const rz=cr.look.race;for(const [k,O] of Object.entries(LOOK_OPT))cr.look[k]=O.sw?pick(O.sw):pick(O.seg)[0];cr.look.race=rz;sfx('ui');renderCreate();setPv('create')};
 $('bStart').onclick=()=>{initAudio();sfx('stairs');const name=($('nameIn').value.trim()||'Sin nombre').slice(0,16);newHero(name,cr.wt,cr.look,cr.diff,$('hcIn').checked);save();startGame()};
 
 // ================= ESCENA DE PRESENTACIÓN =================
