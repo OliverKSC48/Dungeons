@@ -177,6 +177,7 @@ input[type=text]:focus{outline:none;border-color:var(--gold)}
 .shopi{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:8px;background:#0d0a12}
 .shopi .it{width:50px;height:50px;flex:none}
 .shopi div{flex:1;font-size:14px}.shopi div b{display:block;font-size:15px}
+.krow{display:grid;grid-template-columns:1fr 96px 96px;gap:6px;align-items:center;text-align:left;font-size:15px;padding:2px 0}.krow button{background:#120d18;border:1px solid #4a3a2a;color:var(--ink,#eee);border-radius:6px;padding:6px 4px;font:700 13px 'Alegreya Sans',sans-serif;cursor:pointer;min-height:32px}.krow button:hover{border-color:var(--gold2)}.krow button.wait{border-color:#ffd27a;color:#ffd27a;animation:kb .8s infinite alternate}.krow button.emp{color:#6a5a6a}.ksec{font:700 12px 'Alegreya Sans';letter-spacing:.08em;text-transform:uppercase;color:var(--gold2);margin:8px 0 2px;text-align:left}@keyframes kb{to{opacity:.45}}#pKeys.hide{display:none!important}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;font-size:15px}
 .opt .seg{width:200px;grid-template-columns:1fr 1fr}
 input[type=range]{width:200px;accent-color:#d9a95b;height:44px}
@@ -311,17 +312,26 @@ input[type=range]{width:200px;accent-color:#d9a95b;height:44px}
 </div></div>
 
 <div id="pause" class="ov hide"><div class="win narrow">
-  <h2>Pausa</h2>
+  <h2 id="pTitle">Pausa</h2>
+  <div id="pMain" style="display:contents">
   <button class="btn pri" id="bResume">Continuar</button>
   <div class="opt"><span>Estilo</span><div class="seg" id="pxSeg" style="width:260px;grid-template-columns:repeat(4,minmax(0,1fr))"><button data-p="0">Suave</button><button data-p="2">Fino</button><button data-p="3">Píxel</button><button data-p="4">Retro</button></div></div>
   <div class="opt"><span>Brillo mágico</span><div class="seg" id="qSeg"><button data-q="alta">Sí</button><button data-q="baja">No</button></div></div>
-  <div class="opt"><span>Cámara (V)</span><div class="seg" id="camSeg"><button data-c="1">1.ª persona</button><button data-c="3">3.ª persona</button></div></div>
+  <div class="opt"><span id="camLbl">Cámara (V)</span><div class="seg" id="camSeg"><button data-c="1">1.ª persona</button><button data-c="3">3.ª persona</button></div></div>
   <div class="opt"><span>Números de daño</span><div class="seg" id="nSeg"><button data-n="1">Sí</button><button data-n="0">No</button></div></div>
   <div class="opt"><span>Ver hitboxes</span><div class="seg" id="hbSeg"><button data-h="1">Sí</button><button data-h="0">No</button></div></div>
   <div class="opt"><span>Sensibilidad de cámara</span><input type="range" id="sensIn" min="0.3" max="2.5" step="0.1"></div>
   <div class="opt"><span>Volumen</span><input type="range" id="volIn" min="0" max="1" step="0.05"></div>
+  <div class="opt" id="invYRow"><span>Invertir ratón vertical</span><div class="seg" id="iySeg"><button data-y="1">Sí</button><button data-y="0">No</button></div></div>
+  <button class="btn" id="bKeys">Controles…</button>
   <p class="desc" id="ctrlTxt" style="font-size:14px;color:var(--dim)"></p>
   <button class="btn" id="bQuit">Guardar y salir al menú</button>
+  </div>
+  <div id="pKeys" class="hide" style="display:flex;flex-direction:column;gap:8px">
+  <p class="desc" style="margin:0;font-size:14px;color:var(--dim)">Pulsa una casilla y luego la tecla o el botón del ratón que quieras. Para el clic izquierdo, vuelve a hacer clic en la misma casilla. <b>Supr</b> la deja vacía, <b>Esc</b> cancela. Cada acción admite dos teclas.</p>
+  <div id="keyList"></div>
+  <div style="display:flex;gap:8px"><button class="btn" id="bKeysReset" style="flex:1">Restablecer</button><button class="btn pri" id="bKeysBack" style="flex:1">Volver</button></div>
+  </div>
 </div></div>
 
 <div id="dead" class="ov hide"><div class="win narrow">
@@ -1518,13 +1528,24 @@ function updVM(dt){const V=P.V;if(!V)return;const A=P.R.atk,t=performance.now()/
   else if(A.kind==='cast2'){w.position.y=V.wp.y+sn*.22;w.position.z=V.wp.z-sn*.15;if(V.hl){V.hl.position.y=V.hlp.y+sn*.28;V.hl.position.z=V.hlp.z-sn*.1}}
   else if(A.kind==='bow'&&V.arrow){const pull=k<.5?k*2:Math.max(0,1-(k-.5)*4);V.str.position.z=pull*.2;V.arrow.position.z=V.ap.z+pull*.2;V.arrow.visible=!(k>.5&&k<.85)}}
  if(V.orb)V.orb.rotation.y+=dt*2;V.g.visible=!P.dead}
+const ACTS=[['Movimiento'],['up','Avanzar',['KeyW','ArrowUp']],['down','Retroceder',['KeyS','ArrowDown']],['left','Izquierda',['KeyA']],['right','Derecha',['KeyD']],['turnL','Girar a la izquierda',['ArrowLeft']],['turnR','Girar a la derecha',['ArrowRight']],['jump','Saltar',['Space']],['dodge','Esquivar',['ShiftLeft','ShiftRight']],
+ ['Combate'],['atk','Atacar',['M0']],['s1','Habilidad 1',['Digit1','M2']],['s2','Habilidad 2',['Digit2']],['s3','Habilidad 3',['Digit3']],['pot','Beber poción',['KeyQ']],
+ ['Otros'],['use','Usar / abrir',['KeyE','KeyF']],['inv','Inventario',['KeyI','Tab']],['map','Mapa',['KeyM']],['cam','Cambiar cámara',['KeyV']]];
+const DEFKEYS={};for(const a of ACTS)if(a[1])DEFKEYS[a[0]]=a[2];
+function loadKeys(){const k={};for(const a in DEFKEYS){const v=opts.keys&&opts.keys[a];k[a]=(Array.isArray(v)?v:DEFKEYS[a]).slice(0,2)}return k}
+let KB=loadKeys();
+const actsOf=c=>{const r=[];for(const a in KB)if(KB[a].includes(c))r.push(a);return r};
+const held=a=>KB[a].some(c=>keys[c]);
+const KN={Space:'Espacio',ShiftLeft:'Mayús izq',ShiftRight:'Mayús der',ControlLeft:'Ctrl izq',ControlRight:'Ctrl der',AltLeft:'Alt',AltRight:'Alt der',Tab:'Tab',Enter:'Intro',Backspace:'Retroceso',CapsLock:'Bloq Mayús',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',M0:'Clic izq',M1:'Clic central',M2:'Clic der',M3:'Ratón 4',M4:'Ratón 5',Backquote:'º',Minus:"'",Equal:'¡',BracketLeft:'`',BracketRight:'+',Semicolon:'Ñ',Quote:'´',Backslash:'Ç',Comma:',',Period:'.',Slash:'-',IntlBackslash:'<',WheelUp:'Rueda ↑',WheelDown:'Rueda ↓'};
+const keyName=c=>!c?'—':KN[c]||(c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):c.startsWith('Numpad')?'Num '+c.slice(6):c);
+const kOf=(a,all)=>{const l=KB[a].filter(Boolean);return l.length?(all?l.map(keyName).join(' / '):keyName(l[0])):'—'};
 const keys={};let lastInput=TOUCH?'touch':'mouse';const mouse={x:0,y:0,down:false};const ray=new THREE.Raycaster(),aimPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1),_hit=new THREE.Vector3();
 const touchMove={x:0,z:0},touchHeld={atk:false};
 function updPlayer(dt){const R=P.R;
  P.invuln-=dt;P.atkCd-=dt;P.dodgeCd-=dt;P.potCd-=dt;P.faceT-=dt;P.hurtT-=dt;for(const k in P.cdk)P.cdk[k]-=dt;
  for(const k in P.buff){P.buff[k].t-=dt;if(P.buff[k].t<=0)delete P.buff[k]}
  P.hp=Math.min(S.maxHp,P.hp+S.regen*dt);P.mp=Math.min(S.maxMp,P.mp+S.mpReg*dt);
- let ix=0,iz=0;if(keys.KeyW||keys.ArrowUp)iz+=1;if(keys.KeyS||keys.ArrowDown)iz-=1;if(keys.KeyA)ix-=1;if(keys.KeyD)ix+=1;if(keys.ArrowLeft)P.face+=2.6*dt;if(keys.ArrowRight)P.face-=2.6*dt;
+ let ix=0,iz=0;if(held('up'))iz+=1;if(held('down'))iz-=1;if(held('left'))ix-=1;if(held('right'))ix+=1;if(held('turnL'))P.face+=2.6*dt;if(held('turnR'))P.face-=2.6*dt;
  if(touchMove.x||touchMove.z){ix=touchMove.x;iz=-touchMove.z}if(P.vista)ix=iz=0;const ffx=Math.sin(P.face),ffz=Math.cos(P.face);let mx=ffx*iz-ffz*ix,mz=ffz*iz+ffx*ix;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}P.mx=mx;P.mz=mz;
  let moving=false,spdN=0;P.kx=(P.kx||0)*Math.pow(.003,dt);P.kz=(P.kz||0)*Math.pow(.003,dt);
  if(P.roll){P.roll.t-=dt;P.x+=P.roll.dx*13*dt;P.z+=P.roll.dz*13*dt;if(P.roll.t<=0)P.roll=null}
@@ -1532,7 +1553,7 @@ function updPlayer(dt){const R=P.R;
   for(const e of enemies){if(e.dead||P.dash.hit.has(e))continue;if(Math.hypot(e.x-P.x,e.z-P.z)<e.r+P.r+.6){P.dash.hit.add(e);hitEnemy(e,P.dash.mult,{kb:9,dx:P.dash.dx,dz:P.dash.dz,stun:P.dash.stun});shake(.15)}}
   if(P.dash.t<=0)P.dash=null}
  else{let sp=S.spd*(P.buff.frenesi?1.1:1);if(R.atk&&(R.atk.kind==='chop'||R.atk.kind==='slam')&&WT()!=='dagas')sp*=.6;const wd=waterD(P.x,P.z);P.wd=wd;if(wd>.05)sp*=1-.45*Math.min(1,wd/.75);if(P.spin>0)sp*=.8;P.x+=mx*sp*dt;P.z+=mz*sp*dt;moving=ml>.1;spdN=Math.min(1,ml)*sp/5.4;
-  const wantAtk=mouse.down||touchHeld.atk;if(wantAtk&&P.atkCd<=0)basicAttack()}
+  const wantAtk=held('atk')||touchHeld.atk;if(wantAtk&&P.atkCd<=0)basicAttack()}
  P.spin-=dt;P.x+=P.kx*dt;P.z+=P.kz*dt;collide(P,P.r);
  if(P.jy>0){P.jv-=20*dt;P.jy+=P.jv*dt;if(P.jy<=0){P.jy=0;P.jv=0;const wd=waterD(P.x,P.z);if(wd>.08){emit(P.x,GY(P.x,P.z)+wd+.05,P.z,16,0xcfe8ff,{abs:1,spd:3,life:.6,size:.12,up:3.5,glow:1.2});sfx('splash')}else{emit(P.x,.05,P.z,8,0xc8b89a,{spd:1.8,life:.4,size:.12,up:.8,glow:1});sfx('land')}}}
  if(moving&&!(P.jy>0))P.bob=(P.bob||0)+dt*S.spd*1.7;
@@ -1577,7 +1598,7 @@ function showOv(id){for(const s of ['panel','shop','pause','dead','bigmap'])$(s)
 function hideOv(){showOv(null)}
 let toastN=0;function toast(t,c='#fff',once){const box=$('toasts');if(once&&box.lastChild&&box.lastChild.textContent===t)return;const d=document.createElement('div');d.textContent=t;d.style.color=c;box.appendChild(d);while(box.children.length>5)box.firstChild.remove();setTimeout(()=>d.remove(),3200)}
 let banT=0;function banner(t,s){const b=$('banner');b.innerHTML=esc(t)+(s?'<small>'+esc(s)+'</small>':'');b.classList.add('on');banT=2.6}
-function skillSlots(){return [{k:'atk',ico:WT(),key:TOUCH?'':'Clic'},...hero.bar.map((id,i)=>({k:'s'+i,id,ico:id||'',key:String(i+1)})),{k:'dodge',ico:'roll',key:'⇧'},{k:'pot',ico:'pot',key:'Q'}]}
+function skillSlots(){return [{k:'atk',ico:WT(),key:TOUCH?'':kOf('atk').replace('Clic izq','Clic')},...hero.bar.map((id,i)=>({k:'s'+i,id,ico:id||'',key:kOf('s'+(i+1))})),{k:'dodge',ico:'roll',key:kOf('dodge').replace(/Mayús.*/,'⇧')},{k:'pot',ico:'pot',key:kOf('pot')}]}
 function buildSkillUI(){if(!hero)return;const sl=skillSlots();
  $('skillbar').innerHTML=TOUCH?'':sl.map(s=>`<div class="sl" id="sl_${s.k}" title="${s.id?esc(SKILLS[s.id].n):''}">${svg(s.ico)}<span class="k">${s.key}</span><span class="n" id="sn_${s.k}"></span><i class="cdv"></i></div>`).join('');
  if(TOUCH){const pos={atk:[18,18,88],s0:[118,14,62],s1:[112,92,62],s2:[36,118,62],dodge:[194,22,52],pot:[188,90,52],use:[110,172,52],jump:[256,18,56]};
@@ -1593,7 +1614,7 @@ function updHUD(){if(!hero)return;
  const bh=b.map(x=>`<span style="color:${x[1]}">${x[0]} ${Math.ceil(x[2])} s</span>`).join('');if(hudCache.bh!==bh){hudCache.bh=bh;$('buffs').innerHTML=bh}
  const cd=(k,p,lock,lv,nomp,n)=>{for(const pre of ['sl_','tb_']){const el=$(pre+k);if(!el)continue;el.querySelector('.cdv').style.setProperty('--p',Math.max(0,p).toFixed(3));el.classList.toggle('lock',!!lock);if(lock)el.dataset.lv=lv;el.classList.toggle('nomp',!!nomp)}if(n!=null){const a=$('sn_'+k)||$('tn_'+k);if(a&&a.textContent!==String(n))a.textContent=n}};
  cd('atk',0);hero.bar.forEach((id,i)=>{const Sk=id&&SKILLS[id];if(!Sk){cd('s'+i,0,true,'—');return}cd('s'+i,(P.cdk[id]||0)/Sk.cd,false,'',P.mp<Sk.cost)});cd('dodge',P.dodgeCd/S.dodgeCd);cd('pot',P.potCd/1.5,false,0,false,hero.pots);
- const ni=P.dead?null:nearInteract();const pr=$('prompt');if(ni&&!TOUCH){pr.classList.remove('hide');pr.innerHTML='<kbd>E</kbd>'+esc(intTxt(ni))}else pr.classList.add('hide');const tu=$('tb_use');if(tu)tu.classList.toggle('dis',!ni);
+ const ni=P.dead?null:nearInteract();const pr=$('prompt');if(ni&&!TOUCH){pr.classList.remove('hide');pr.innerHTML='<kbd>'+esc(kOf('use'))+'</kbd>'+esc(intTxt(ni))}else pr.classList.add('hide');const tu=$('tb_use');if(tu)tu.classList.toggle('dis',!ni);
  if(boss&&boss.awake)$('bossF').style.transform=`scaleX(${Math.max(0,boss.hp/boss.maxHp)})`}
 // minimapa
 const mini=$('mini'),mctx=mini.getContext('2d');
@@ -1657,14 +1678,15 @@ function renderShop(){const f=Math.max(1,hero.lvl),pp=20+f*6;
  $('shopL').innerHTML=`<div class="lbl">Tu oro: ${hero.gold}</div><div class="shopi"><div class="it r0" style="color:#ff7a95">${svg('pot')}</div><div><b>Poción de vida</b>Recupera el 45% de tu vida. Llevas ${hero.pots} de 8.</div><button class="btn sm" id="buyPot" ${hero.gold<pp||hero.pots>=8?'disabled':''}>${pp} oro</button></div>`+
  hero.shop.map((it,i)=>it?`<div class="shopi"><div class="it r${it.rar}">${svg(itemIcon(it))}</div><div><b class="r${it.rar}" style="border:0">${esc(it.name)}${better(it)?' <span class="up1">▲</span>':''}</b>${RAR[it.rar].n} · ${slotName(it)} · ${it.base.dmg?it.base.dmg+' daño · ':''}${it.base.armor?it.base.armor+' armadura · ':''}${it.aff.map(affTxt).join(' · ')}</div><button class="btn sm" data-buy="${i}" ${hero.gold<it.price||hero.bag.length>=24?'disabled':''}>${it.price} oro</button></div>`:'').join('');
  $('buyPot').onclick=()=>{hero.gold-=pp;hero.pots++;sfx('gold');renderShop()};$('shopL').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const it=hero.shop[+b.dataset.buy];hero.gold-=it.price;hero.bag.push(it);hero.shop[+b.dataset.buy]=null;sfx('gold');toast(it.name,'#'+RCOL[it.rar].toString(16).padStart(6,'0'));renderShop()})}
-function togglePause(){if(state==='play'){state='pause';showOv('pause');syncOpts();touchReset()}else if(state==='pause')closeOv()}
-function syncOpts(){document.querySelectorAll('#camSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.c===opts.cam));document.querySelectorAll('#qSeg button').forEach(b=>b.classList.toggle('on',b.dataset.q===opts.q));document.querySelectorAll('#nSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.n==='1')===opts.nums));$('volIn').value=opts.vol;$('sensIn').value=opts.sens;document.querySelectorAll('#pxSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.p===opts.px));document.querySelectorAll('#hbSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.h==='1')===opts.hb));
- $('ctrlTxt').textContent=TOUCH?'Joystick a la izquierda para moverte. Desliza el dedo en la mitad derecha para mirar. Botones: ataque (mantén pulsado), habilidades, saltar, esquivar, poción y usar. La puntería se ajusta sola al enemigo que tengas delante.':'Ratón mirar · WASD moverse · Clic izquierdo atacar · Clic derecho o 1 habilidad 1 · 2 y 3 habilidades · Espacio saltar · Mayús esquivar · Q poción · E usar · I inventario · M mapa · Esc pausa'}
+function togglePause(){if(state==='play'){state='pause';showOv('pause');showKeys(false);touchReset()}else if(state==='pause')closeOv()}
+function syncOpts(){$('camLbl').textContent=TOUCH?'Cámara':`Cámara (${kOf('cam')})`;document.querySelectorAll('#iySeg button').forEach(b=>b.classList.toggle('on',(b.dataset.y==='1')===!!opts.invY));$('invYRow').style.display=$('bKeys').style.display=TOUCH?'none':'';document.querySelectorAll('#camSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.c===opts.cam));document.querySelectorAll('#qSeg button').forEach(b=>b.classList.toggle('on',b.dataset.q===opts.q));document.querySelectorAll('#nSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.n==='1')===opts.nums));$('volIn').value=opts.vol;$('sensIn').value=opts.sens;document.querySelectorAll('#pxSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.p===opts.px));document.querySelectorAll('#hbSeg button').forEach(b=>b.classList.toggle('on',(b.dataset.h==='1')===opts.hb));
+ $('ctrlTxt').textContent=TOUCH?'Joystick a la izquierda para moverte. Desliza el dedo en la mitad derecha para mirar. Botones: ataque (mantén pulsado), habilidades, saltar, esquivar, poción y usar. La puntería se ajusta sola al enemigo que tengas delante.':`Ratón mirar · ${['up','left','down','right'].map(a=>kOf(a)).join('')} moverse · ${kOf('atk')} atacar · ${kOf('s1',1)}, ${kOf('s2')} y ${kOf('s3')} habilidades · ${kOf('jump')} saltar · ${kOf('dodge')} esquivar · ${kOf('pot')} poción · ${kOf('use')} usar · ${kOf('inv')} inventario · ${kOf('map')} mapa · ${kOf('cam')} cámara · Esc pausa`}
 document.querySelectorAll('#pxSeg button').forEach(b=>b.onclick=()=>{opts.px=+b.dataset.p;saveOpts();syncOpts();resize()});
 document.querySelectorAll('#qSeg button').forEach(b=>b.onclick=()=>{opts.q=b.dataset.q;saveOpts();syncOpts();resize()});
 document.querySelectorAll('#camSeg button').forEach(b=>b.onclick=()=>{setCam(+b.dataset.c)});
 document.querySelectorAll('#nSeg button').forEach(b=>b.onclick=()=>{opts.nums=b.dataset.n==='1';saveOpts();syncOpts()});
 document.querySelectorAll('#hbSeg button').forEach(b=>b.onclick=()=>{opts.hb=b.dataset.h==='1';saveOpts();syncOpts()});
+document.querySelectorAll('#iySeg button').forEach(b=>b.onclick=()=>{opts.invY=b.dataset.y==='1';saveOpts();syncOpts()});
 $('sensIn').oninput=e=>{opts.sens=+e.target.value;saveOpts()};
 $('volIn').oninput=e=>{opts.vol=+e.target.value;if(master)master.gain.value=opts.vol;saveOpts()};
 $('bResume').onclick=closeOv;
@@ -1678,22 +1700,39 @@ function toggleMap(){if(state==='play'){state='map';unlockPtr();showOv('bigmap')
 $('bigmap').onclick=closeOv;
 
 // ================= ENTRADA =================
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;initAudio();
- if(e.code==='Escape'){if(state==='play')togglePause();else closeOv();return}
- if(e.code==='KeyI'||e.code==='KeyC'||e.code==='Tab'){e.preventDefault();state==='panel'?closeOv():openPanel();return}
- if(e.code==='KeyM'){toggleMap();return}if(e.code==='KeyV'&&state==='play'){setCam(opts.cam===3?1:3);toast(opts.cam===3?'Cámara en tercera persona (V para cambiar)':'Cámara en primera persona (V para cambiar)','#e8d8b0',1)}
- if(state!=='play')return;lastInput='mouse';
- if(e.code==='Digit1')useSkill(0);if(e.code==='Digit2')useSkill(1);if(e.code==='Digit3')useSkill(2);if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump()}if(e.code==='ShiftLeft'||e.code==='ShiftRight'){e.preventDefault();dodge()}if(e.code==='KeyQ')drink();if(e.code==='KeyE'||e.code==='KeyF')interact()});
-addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false});
+let kWait=null,skipClick=false;
+function bindTo(code){const [a,i]=kWait;kWait=null;if(code){for(const b in KB){const j=KB[b].indexOf(code);if(j>=0&&!(b===a&&j===i)){KB[b][j]=null;toast(`${keyName(code)} ya no hace «${ACTS.find(x=>x[0]===b)[1]}»`,'#e8d8b0',1)}}}KB[a][i]=code;
+ opts.keys=KB;saveOpts();drawKeys()}
+function drawKeys(){$('keyList').innerHTML=ACTS.map(a=>a.length===1?`<div class="ksec">${a[0]}</div>`:`<div class="krow"><span>${a[1]}</span>${[0,1].map(i=>{const w=kWait&&kWait[0]===a[0]&&kWait[1]===i,c=KB[a[0]][i];return `<button data-k="${a[0]}" data-i="${i}" class="${w?'wait':c?'':'emp'}">${w?'Pulsa…':keyName(c)}</button>`}).join('')}</div>`).join('');
+ $('keyList').querySelectorAll('button').forEach(b=>{b.onclick=e=>{e.stopPropagation();if(skipClick){skipClick=false;return}kWait=[b.dataset.k,+b.dataset.i];drawKeys()};b.onmousedown=e=>{if(kWait&&(e.button!==0||(kWait[0]===b.dataset.k&&kWait[1]===+b.dataset.i))){e.preventDefault();skipClick=e.button===0;bindTo('M'+e.button)}};b.oncontextmenu=e=>e.preventDefault()})}
+function showKeys(on){$('pMain').style.display=on?'none':'contents';$('pKeys').classList.toggle('hide',!on);$('pTitle').textContent=on?'Controles':'Pausa';kWait=null;if(on)drawKeys();else syncOpts()}
+$('bKeys').onclick=()=>showKeys(true);$('bKeysBack').onclick=()=>showKeys(false);
+$('bKeysReset').onclick=()=>{for(const a in DEFKEYS)KB[a]=DEFKEYS[a].slice();opts.keys=KB;saveOpts();kWait=null;drawKeys();toast('Controles restablecidos','#e8d8b0',1)};
+addEventListener('wheel',e=>{if(kWait){e.preventDefault();bindTo(e.deltaY<0?'WheelUp':'WheelDown');return}if(state!=='play')return;const c=e.deltaY<0?'WheelUp':'WheelDown';for(const a of actsOf(c))pressAct(a,{})},{passive:false});
+function pressAct(a,e){
+ if(a==='inv'){state==='panel'?closeOv():openPanel();return}
+ if(a==='map'){toggleMap();return}
+ if(a==='cam'){if(state==='play'){setCam(opts.cam===3?1:3);toast(`Cámara en ${opts.cam===3?'tercera':'primera'} persona (${kOf('cam')} para cambiar)`,'#e8d8b0',1)}return}
+ if(state!=='play')return;
+ if(a==='s1')useSkill(0);if(a==='s2')useSkill(1);if(a==='s3')useSkill(2);if(a==='jump'&&!e.repeat)jump();if(a==='dodge')dodge();if(a==='pot')drink();if(a==='use')interact()}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+ if(kWait){e.preventDefault();if(e.code==='Escape'){kWait=null;drawKeys()}else bindTo(e.code==='Delete'||e.code==='Backspace'?null:e.code);return}
+ keys[e.code]=true;initAudio();
+ if(e.code==='Escape'){if(state==='pause'&&!$('pKeys').classList.contains('hide')){showKeys(false);return}if(state==='play')togglePause();else closeOv();return}
+ const A=actsOf(e.code);if(A.length&&e.code!=='F5'&&e.code!=='F11'&&e.code!=='F12')e.preventDefault();
+ if(state==='play')lastInput='mouse';
+ for(const a of A)pressAct(a,e)});
+addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 let locked=false,lockFail=false;
 function lockPtr(){if(TOUCH||state!=='play'||lockFail)return;try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
-function unlockPtr(){mouse.down=false;if(document.pointerLockElement)try{document.exitPointerLock()}catch(e){}}
+function mUp(){for(let i=0;i<5;i++)keys['M'+i]=false}
+function unlockPtr(){mUp();if(document.pointerLockElement)try{document.exitPointerLock()}catch(e){}}
 function updLockHint(){$('lockHint').classList.toggle('hide',locked||TOUCH||state!=='play');$('xh').classList.toggle('hide',state!=='play'&&state!=='trans')}
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(!locked&&state==='play'){mouse.down=false;togglePause()}updLockHint()});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(!locked&&state==='play'){mUp();togglePause()}updLockHint()});
 document.addEventListener('pointerlockerror',()=>{lockFail=true;$('lockHint').textContent='Arrastra con el ratón para mirar (o usa las flechas)';updLockHint();setTimeout(()=>$('lockHint').classList.add('hide'),5000)});
-document.addEventListener('mousemove',e=>{if(state!=='play'||P.dead)return;if(!locked&&!e.buttons)return;lastInput='mouse';const k=.0024*opts.sens;P.face-=e.movementX*k;P.pitch=clamp((P.pitch||0)-e.movementY*k,-1.1,1.1)});
-canvas.addEventListener('pointerdown',e=>{initAudio();if(e.pointerType!=='mouse')return;lastInput='mouse';if(state!=='play')return;if(!locked)lockPtr();if(e.button===0)mouse.down=true;if(e.button===2)useSkill(0)});
-addEventListener('pointerup',e=>{if(e.button===0)mouse.down=false});canvas.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('mousemove',e=>{if(state!=='play'||P.dead)return;if(!locked&&!e.buttons)return;lastInput='mouse';const k=.0024*opts.sens;P.face-=e.movementX*k;P.pitch=clamp((P.pitch||0)-e.movementY*k*(opts.invY?-1:1),-1.1,1.1)});
+canvas.addEventListener('pointerdown',e=>{initAudio();if(e.pointerType!=='mouse')return;lastInput='mouse';if(state!=='play')return;if(!locked)lockPtr();const c='M'+e.button;keys[c]=true;for(const a of actsOf(c))pressAct(a,e)});
+addEventListener('pointerup',e=>{keys['M'+e.button]=false});canvas.addEventListener('contextmenu',e=>e.preventDefault());
 function aimUpdate(){if(lastInput!=='mouse')return;ray.setFromCamera(mouse,camera);if(ray.ray.intersectPlane(aimPlane,_hit)){P.aimX=_hit.x;P.aimZ=_hit.z}}
 // táctil
 const joy=$('joy'),joyK=$('joyK');let joyId=null,joyO=[0,0],lookId=null,lookL=[0,0];
@@ -1701,7 +1740,7 @@ addEventListener('touchstart',e=>{initAudio();if(state!=='play')return;for(const
  else if(joyId===null&&t.clientX<innerWidth*.45){joyId=t.identifier;joyO=[t.clientX,t.clientY];joy.style.left=t.clientX+'px';joy.style.top=t.clientY+'px';joy.style.display='block';joyK.style.transform='';lastInput='touch'}}},{passive:true});
 addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===lookId&&state==='play'){const k=.006*opts.sens;P.face-=(t.clientX-lookL[0])*k;P.pitch=clamp((P.pitch||0)-(t.clientY-lookL[1])*k,-1.1,1.1);lookL=[t.clientX,t.clientY];continue}if(t.identifier!==joyId)continue;let dx=t.clientX-joyO[0],dy=t.clientY-joyO[1];const d=Math.hypot(dx,dy),m=55;if(d>m){dx*=m/d;dy*=m/d}joyK.style.transform=`translate(${dx}px,${dy}px)`;const k=Math.min(1,d/m);touchMove.x=d>6?dx/Math.max(d,1)*Math.min(1,d/m*1.2):0;touchMove.z=d>6?dy/Math.max(d,1)*Math.min(1,d/m*1.2):0}},{passive:true});
 const endT=e=>{for(const t of e.changedTouches){if(t.identifier===lookId)lookId=null}for(const t of e.changedTouches)if(t.identifier===joyId){joyId=null;joy.style.display='none';touchMove.x=touchMove.z=0}};addEventListener('touchend',endT);addEventListener('touchcancel',endT);
-function touchReset(){joyId=null;lookId=null;unlockPtr();joy.style.display='none';touchMove.x=touchMove.z=0;touchHeld.atk=false;mouse.down=false;for(const k in keys)keys[k]=false}
+function touchReset(){joyId=null;lookId=null;unlockPtr();joy.style.display='none';touchMove.x=touchMove.z=0;touchHeld.atk=false;for(const k in keys)keys[k]=false}
 function bindTouchBtns(){document.querySelectorAll('.tb').forEach(b=>{const a=b.dataset.a;
  b.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();lastInput='touch';b.classList.add('on');if(state!=='play')return;if(a==='atk')touchHeld.atk=true;else if(a==='dodge')dodge();else if(a==='jump')jump();else if(a==='pot')drink();else if(a==='use')interact();else if(a[0]==='s')useSkill(+a[1])});
  const up=()=>{b.classList.remove('on');if(a==='atk')touchHeld.atk=false};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)})}
@@ -1712,7 +1751,7 @@ function enterFloor(f){$('compass').classList.add('hide');EV=null;curGuard=null;
  P.x=tc(startRoom.cx)+TILE/2;P.z=tc(startRoom.cy)+TILE/2+1;P.face=Math.PI;P.pitch=0;P.deadT=0;P.bob=0;P.roll=P.dash=null;P.cds=[0,0,0];P.cdk={};P.kx=P.kz=0;camInit=false;
  $('bossbox').classList.add('hide');updFlow();save();state='play';updLockHint();fade.style.opacity=0;banner('Piso '+(f-DUNG[dg].f0+1)+(DUNG[dg].endless?'':' de 4'),DUNG[dg].n+(bossFloor?' · Aquí mora un guardián':''))},480)}
 function nextFloor(){sfx('stairs');enterFloor(hero.floor+1)}
-function showHint(){const h=$('hint');h.innerHTML=TOUCH?'<b>Joystick</b> a la izquierda para moverte y <b>desliza</b> a la derecha para mirar. <b>Mantén</b> el botón grande para atacar. Abre cofres y habla con el buhonero con el botón de <b>usar</b>. Tienes 1 punto de habilidad: aprende la que quieras en el inventario, pestaña Habilidades.':'<b>Ratón</b> mirar · <b>WASD</b> moverse · <b>Clic</b> atacar · <b>1 2 3</b> habilidades · <b>Espacio</b> saltar · <b>Mayús</b> esquivar · <b>Q</b> poción · <b>E</b> usar · <b>I</b> inventario · <b>M</b> mapa. Tienes 1 punto de habilidad: aprende la que quieras en <b>I → Habilidades</b>.';h.classList.remove('hide');h.onclick=()=>h.classList.add('hide');setTimeout(()=>h.classList.add('hide'),14000)}
+function showHint(){const h=$('hint');h.innerHTML=TOUCH?'<b>Joystick</b> a la izquierda para moverte y <b>desliza</b> a la derecha para mirar. <b>Mantén</b> el botón grande para atacar. Abre cofres y habla con el buhonero con el botón de <b>usar</b>. Tienes 1 punto de habilidad: aprende la que quieras en el inventario, pestaña Habilidades.':`<b>Ratón</b> mirar · <b>${['up','left','down','right'].map(a=>kOf(a)).join('')}</b> moverse · <b>${kOf('atk')}</b> atacar · <b>${kOf('s1')} ${kOf('s2')} ${kOf('s3')}</b> habilidades · <b>${kOf('jump')}</b> saltar · <b>${kOf('dodge')}</b> esquivar · <b>${kOf('pot')}</b> poción · <b>${kOf('use')}</b> usar · <b>${kOf('inv')}</b> inventario · <b>${kOf('map')}</b> mapa (cámbialos en Pausa → Controles). Tienes 1 punto de habilidad: aprende la que quieras en <b>${kOf('inv')} → Habilidades</b>.`;h.classList.remove('hide');h.onclick=()=>h.classList.add('hide');setTimeout(()=>h.classList.add('hide'),14000)}
 function startGame(){show(null);$hud.classList.remove('hide');$('touch').classList.toggle('hide',!TOUCH);recalc();if(hero.hp!=null){P.hp=Math.min(hero.hp,S.maxHp)||S.maxHp;P.mp=hero.mp??S.maxMp}if(!(P.hp>0))P.hp=S.maxHp;if(!(P.mp>=0))P.mp=S.maxMp;P.dead=false;P.buff={};buildPlayer();buildSkillUI();hudCache={};if(hero.zone==='mazmorra')enterFloor(hero.floor);else enterWorld()}
 function toTitle(){unlockPtr();state='title';$('xh').classList.add('hide');$('lockHint').classList.add('hide');$hud.classList.add('hide');$('touch').classList.add('hide');clearFloor();if(P.R){scene.remove(P.R.root);P.R=null}show('title');refreshTitle();setPv('title')}
 const slotGet=i=>store.get(slotK(i),null);
