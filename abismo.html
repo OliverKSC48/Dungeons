@@ -591,7 +591,7 @@ function WMOD(type,gm){const g=new THREE.Group(),steel=M(0xc8cdd8),dsteel=M(0x7a
 function buildWeapon(R,type,glow){
  const w=R.wpn;while(w.children.length)w.remove(w.children[0]);if(R.bow){R.bow.parent.remove(R.bow);R.bow=null}for(const k of ['offh','book'])if(R[k]){R[k].parent.remove(R[k]);R[k]=null}
  const steel=M(0xc8cdd8),wood=M(0x6b4423),gold=M(0xd9a95b),gm=glow!=null?G(glow,1.8):null;R.glow=null;
- const ROT={espada:-2,hueso:-2,espadon:-2,garrote:-2,hacha:-2,martillo:-2,lanza:-1.75,dagas:-2,varita:-1.3};
+ R.wty=type;const ROT={espada:-2,hueso:-2,espadon:-2,garrote:-2,hacha:-2,martillo:-2,lanza:-1.75,dagas:-2,varita:-1.3};
  if(ROT[type]!=null||type==='baston'){const parts=type==='dagas'?[[w,0],[R.offh=grp(R.handL),1]]:[[w,0]];
   for(const [p,o] of parts){if(type==='baston'){p.rotation.set(.3,0,0)}else p.rotation.set(ROT[type],0,0);const m=WMOD(type,gm);if(type!=='baston'){m.g.rotation.x=Math.PI}p.add(m.g);if(!o)R.glow=m.glow}}
  const dk=M(0x5a5a64);
@@ -1422,7 +1422,7 @@ function meleeAim(range){const o=TP()?new THREE.Vector3(P.x,GY(P.x,P.z)+(P.jy||0
  else{const h=crossHit(range+(TP()?(P.camD||0):0)+1.5);e=h.e&&Math.hypot(h.e.x-P.x,h.e.z-P.z)<=range+h.e.hr+.3?h.e:null;tp=e?new THREE.Vector3(e.x,clamp(h.p.y,(e.y||0)+e.hy0,(e.y||0)+e.hy1),e.z):h.p}
  const v=tp.clone().sub(o),hd=Math.hypot(v.x,v.z);const a=hd>.5?Math.atan2(v.x,v.z):P.face;const pit=clamp(hd>.5||e?Math.atan2(v.y,Math.max(hd,.3)):(P.pitch||0),-1.25,1.25);
  return {o,a,pit,e}}
-function inBand(A,ty0,ty1,d,range){const yA=A.o.y+Math.tan(A.pit)*Math.min(d,range),tol=.85+.25*d;return ty1>=yA-tol&&ty0<=yA+tol}
+function inBand(A,ty0,ty1,d,range){const yA=A.o.y+Math.tan(A.pit)*Math.min(d,range),tol=1.2+.2*d;return ty1>=yA-tol&&ty0<=yA+tol}
 function meleeArc(range,half,mult,o={},A){if(typeof A!=='object')A={o:new THREE.Vector3(P.x,GY(P.x,P.z)+1.3,P.z),a:A??P.face,pit:0,e:null};const a=A.a;let n=0;
  for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz),ey=e.y||0;
   const ok=e===A.e?d<=range+e.hr+.3:(d<=range+e.hr&&(Math.abs(angLerp(0,Math.atan2(dx,dz)-a,1))<half+Math.atan2(e.hr,Math.max(d,.1))||d<e.hr+.5)&&inBand(A,ey+e.hy0,ey+e.hy1,d,range));
@@ -1505,7 +1505,7 @@ function buildVM(){while(vm.children.length)vm.remove(vm.children[0]);const c=WT
  const wt=WT(),wood=M(0x6b4423),steel=M(0xc8cdd8),dk=M(0x5a5a64),gold=M(0xd9a95b),arm=(g,y=0)=>{add(g,BOX,M(col),.13,.13,.5,0,-.06+y,.27);add(g,BOX,skin,.15,.15,.15,0,y,0)};
  const glw=gl?G(gl,1.8):null,mount=(g,type,y0,side=-1,sc=1,dy=0)=>{const hd=grp(g,0,dy,0),inner=grp(hd);inner.rotation.y=side*Math.PI/2;const m=WMOD(type,glw);m.g.scale.setScalar(sc);inner.add(m.g);hd.rotation.y=y0;hd.userData.y0=y0;return {hd,glow:m.glow}};
  if(wt==='hacha'||wt==='martillo'){const g=V.w=grp(V.R,0,-.38,-.6);g.rotation.set(-.72,0,.16);arm(g);V.hd=mount(g,wt,wt==='hacha'?-1.05:-1.2,-1,1.3,-.05).hd}
- else if(wt==='lanza'){const g=V.w=grp(V.R,-.1,-.28,-.42);g.rotation.set(-1.6,0,.1);add(g,BOX,skin,.15,.15,.15);add(g,BOX,M(col),.13,.5,.13,0,-.32,0);mount(g,'lanza',0,0,1,.2)}
+ else if(wt==='lanza'){const g=V.w=grp(V.R,-.1,-.28,-.42);g.rotation.set(-1.43,0,.13);add(g,BOX,skin,.15,.15,.15);add(g,BOX,M(col),.13,.5,.13,0,-.32,0);mount(g,'lanza',0,0,1,.2)}
  else if(wt==='dagas'){const mk=(p,s)=>{const g=grp(p,0,-.38,-.6);g.rotation.set(-.72,0,.16*s);arm(g);const h=mount(g,'dagas',-1.2*s,-s,1.3,.06).hd;return [g,h]};[V.w,V.hd]=mk(V.R,1);[V.hl,V.hdL]=mk(V.L,-1)}
  else if(wt==='ballesta'){V.R.position.x=V.rx=.2;const g=V.w=grp(V.R,0,-.3,-.5);g.rotation.set(-1.5,0,0);add(g,BOX,skin,.15,.15,.15,0,0,.08);add(g,BOX,wood,.16,1.0,.16,0,.3,0);add(g,BOX,M(0x3a2a1a),.2,.34,.24,0,-.12,.04);
   for(const sx of [-1,1])add(g,BOX,dk,.62,.08,.09,sx*.3,.76,.03).rotation.z=sx*.2;add(g,BOX,M(0xeeeeee),1.1,.015,.015,0,.62,.06);add(g,BOX,M(0x8a6a4a),.045,.55,.045,0,.55,.1);add(g,GEO.cone4,G(gl||0xd0d8e8,1.6),.06,.12,.06,0,.86,.1)}
@@ -1570,7 +1570,9 @@ function updPlayer(dt){const R=P.R;
  if(moving&&!(P.jy>0))P.bob=(P.bob||0)+dt*S.spd*1.7;
  P.wd=waterD(P.x,P.z);if(P.wd>.08){const wl=GY(P.x,P.z)+P.wd;P.splT=(P.splT||0)-dt;if((moving||P.roll)&&P.splT<=0){P.splT=P.roll?.06:.28;emit(P.x,wl+.05,P.z,P.roll?10:6,0xcfe8ff,{abs:1,spd:2.2,life:.5,size:.1,up:2.5,glow:1.2});sfx('splash')}
   if(!P.inW){P.inW=1;emit(P.x,wl+.05,P.z,18,0xcfe8ff,{abs:1,spd:3,life:.6,size:.12,up:3.5,glow:1.2});sfx('splash')}}else P.inW=0;
- R.root.position.set(P.x,GY(P.x,P.z)+(P.jy||0),P.z);R.root.rotation.y=P.face;animRig(R,dt,moving&&!P.roll,spdN);if(R.atk&&R.armR&&R.atk.kind!=='slam'){const pp=clamp(P.pitch||0,-1,1)*.9,K=R.atk.kind;R.armR.rotation.x-=pp;if(K==='chopL'||K==='bow'||K==='thrust'||K==='cast2')R.armL.rotation.x-=pp}if(P.roll){const q=clamp(1-P.roll.t/.38,0,1);R.flip.rotation.x=q<1?q*TAU:0;R.flip.position.y=R.baseY-.38*Math.sin(q*Math.PI)}else if(R.flip.rotation.x>3)R.flip.rotation.x=0;updVM(dt);
+ R.root.position.set(P.x,GY(P.x,P.z)+(P.jy||0),P.z);R.root.rotation.y=P.face;animRig(R,dt,moving&&!P.roll,spdN);if(R.atk&&R.armR&&R.atk.kind!=='slam'){const pp=clamp(P.pitch||0,-1,1)*.9,K=R.atk.kind;R.armR.rotation.x-=pp;if(K==='chopL'||K==='bow'||K==='thrust'||K==='cast2')R.armL.rotation.x-=pp}
+ if(R.wty==='lanza'){// la lanza va perpendicular a la mano: se compensa el giro de hombro, codo y torso para que apunte a la mira
+  const want=R.atk&&R.atk.kind==='thrust'?-1.75-(R.flip.rotation.x+R.armR.rotation.x+R.elR.rotation.x)-clamp(P.pitch||0,-1.1,1.1):-1.75;R.wpn.rotation.x+=(want-R.wpn.rotation.x)*(R.atk?1:Math.min(1,dt*12))}if(P.roll){const q=clamp(1-P.roll.t/.38,0,1);R.flip.rotation.x=q<1?q*TAU:0;R.flip.position.y=R.baseY-.38*Math.sin(q*Math.PI)}else if(R.flip.rotation.x>3)R.flip.rotation.x=0;updVM(dt);
  const fl=P.hurtT>0?.6:0;for(const m of R.mats)m.emissive.setRGB(fl,fl*.1,fl*.1);
  // trampas
  for(let i=traps.length-1;i>=0;i--){const t=traps[i];t.arm-=dt;t.life-=dt;t.l.material=t.arm>0?G(0xffa030,2):G(0x60ff60,2);
