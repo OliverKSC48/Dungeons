@@ -205,7 +205,7 @@ const treeOK=i=>TY[i]>=3&&TY[i]<=5&&!OCC[i];
 
 /* ===== Estado del mundo ===== */
 let seed=1,B=[],V=[],WF=[],FX=[],RAINS=[],METS=[],BOLTS=[],FIRES=new Set(),CLOUDS=[];
-let res={fe:60,comida:30,madera:20},time=0,goal=0,uid=1,born=Date.now(),simNow=Date.now(),catching=false,awayFrom=0;
+let res={fe:60,comida:30,madera:20},time=0,goal=0,uid=1,born=Date.now(),simNow=Date.now(),catching=false,awayFrom=0,worldGen=0;
 let cam={x:512,y:512},zoom=1,paused=false,menuOpen=true,gameOver=false;
 let tmr={plan:0,birth:0,wolf:0,grow:0,goal:0,save:0,hunger:0};
 const idx=(x,y)=>y*N+x,tileAt=(wx,wy)=>idx(clamp(Math.floor(wx/T),0,N-1),clamp(Math.floor(wy/T),0,N-1));
@@ -230,7 +230,7 @@ function newV(x,y,c){const v={x,y,hp:3,c:c==null?(R()*ROBES.length)|0:c,job:null
 function center(){const hs=B.filter(b=>b.t==='casa');const L=hs.length?hs.map(bCenter):V.length?V:[cam];let x=0,y=0;L.forEach(p=>{x+=p.x;y+=p.y});return{x:x/L.length,y:y/L.length}}
 
 function genWorld(sd){
- seed=sd;B=[];V=[];WF=[];FX=[];RAINS=[];METS=[];BOLTS=[];FIRES.clear();FIRE.fill(0);TR.fill(0);OCC.fill(0);
+ worldGen++;seed=sd;B=[];V=[];WF=[];FX=[];RAINS=[];METS=[];BOLTS=[];FIRES.clear();FIRE.fill(0);TR.fill(0);OCC.fill(0);
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(x-N/2)/(N/2),dy=(y-N/2)/(N/2),d=dx*dx+dy*dy;
   H[idx(x,y)]=clamp(fbm(x/28,y/28,sd)*.62+.42-.8*d,0,1)}
  for(let i=0;i<N*N;i++)TY[i]=typeOf(H[i]);
@@ -251,7 +251,7 @@ function genWorld(sd){
 
 /* ===== Mensajes ===== */
 const logEl=document.getElementById('log');let LOG=[];
-function msg(t){if(catching)return;const e=LOG.find(l=>l.t===t);if(e){e.n++;e.life=5}else{LOG.push({t,n:1,life:5});if(LOG.length>3)LOG.shift()}renderLog()}
+function msg(t,force){if(catching&&!force)return;const e=LOG.find(l=>l.t===t);if(e){e.n++;e.life=5}else{LOG.push({t,n:1,life:5});if(LOG.length>3)LOG.shift()}renderLog()}
 function numText(el,t){el.replaceChildren(...t.split(/(\d+)/).map((p,i)=>{if(!(i%2))return document.createTextNode(p);const s=document.createElement('span');s.className='n';s.textContent=p;return s}))}
 function renderLog(){logEl.replaceChildren(...LOG.map(l=>{const d=document.createElement('div');numText(d,l.n>1?`${l.t} ×${l.n}`:l.t);d.style.opacity=Math.min(1,l.life);return d}))}
 
@@ -539,7 +539,7 @@ function draw(){
  for(const r of RAINS){const a=Math.min(1,r.t,(9-r.t)*2);shadow(r.x,r.y,24);spr(IMG.nube,r.x,r.y-22,false,a);spr(IMG.nube,r.x+9,r.y-26,true,a*.9)}
  for(const m of METS){spr(IMG.met,m.x,m.y+2);lights.push([m.x,m.y,1,26])}
  // noche
- if(dk>0){const ss=dk*(1-dk)*4,r=Math.round(255-185*dk+ss*20),g=Math.round(255-175*dk-ss*40),b=Math.round(255-105*dk-ss*90);
+ if(dk>0){const ss=dk*(1-dk)*4,r=Math.round(255-140*dk+ss*20),g=Math.round(255-128*dk-ss*40),b=Math.round(255-70*dk-ss*90);
   ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgb(${r},${g},${b})`;ctx.fillRect(0,0,W,HH);
   ctx.globalCompositeOperation='lighter';for(const l of lights){const s=l[3]*zoom;ctx.globalAlpha=l[2]*dk*.85;ctx.drawImage(glow,SX(l[0])-s/2,SY(l[1])-s/2,s,s)}
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
@@ -635,10 +635,11 @@ function toggleMenu(){if(gameOver)return;menuOpen=!menuOpen;$('menu').classList.
 function openHelp(){$('help').classList.remove('hide');padSel=0;selectMenu()}
 function closeHelp(){$('help').classList.add('hide');padSel=0;selectMenu()}
 let newArm=0;
-$('bPlay').onclick=()=>{audioInit();menuOpen=false;$('menu').classList.add('hide');sfx('sel')};
+function nightNote(){if(night())msg('Es de noche donde estás: tu pueblo duerme en casa hasta las 7:00. Vigila a los lobos.')}
+$('bPlay').onclick=()=>{audioInit();menuOpen=false;$('menu').classList.add('hide');sfx('sel');if(catching)msg('El mundo se está poniendo al día…',true);else nightNote()};
 $('bSave').onclick=()=>{audioInit();const ok=save();$('bSave').textContent=ok?'¡Guardado!':'No se pudo guardar';setTimeout(()=>$('bSave').textContent='Guardar partida',1500)};
 $('bNew').onclick=()=>{audioInit();if(hasSave()&&!newArm){newArm=1;$('bNew').textContent='¿Seguro? Pulsa otra vez';setTimeout(()=>{newArm=0;$('bNew').textContent='Nuevo mundo'},3000);return}
- newArm=0;$('bNew').textContent='Nuevo mundo';genWorld((R()*1e9)|0);save();menuOpen=false;$('menu').classList.add('hide');LOG=[];msg('Un nuevo mundo ha nacido. Cuida de tu pueblo.');sfx('life')};
+ newArm=0;$('bNew').textContent='Nuevo mundo';catching=false;genWorld((R()*1e9)|0);simNow=simTo=Date.now();wasNight=night();save();menuOpen=false;$('menu').classList.add('hide');LOG=[];msg('Un nuevo mundo ha nacido. Cuida de tu pueblo.');nightNote();sfx('life')};
 $('bHelp').onclick=openHelp;$('bHelpOk').onclick=closeHelp;
 $('bOverNew').onclick=()=>{gameOver=false;$('over').classList.add('hide');genWorld((R()*1e9)|0);save();LOG=[];msg('Un nuevo mundo ha nacido.')};
 $('bZin').onclick=()=>setZoom(zoom+1);$('bZout').onclick=()=>setZoom(zoom-1);$('bPause').onclick=togglePause;
@@ -656,7 +657,7 @@ function ui(dt){for(const l of LOG)l.life-=dt;if(LOG.some(l=>l.life<=0)){LOG=LOG
 /* ===== Arranque ===== */
 resize();addEventListener('resize',resize);
 if(hasSave()&&load()){const away=(Date.now()-awayFrom)/1000;
- if(awayFrom&&away>3){$('bPlay').disabled=true;catchUp(away,f=>{$('bPlay').textContent=f<1?`El mundo avanza… ${Math.round(f*100)}%`:'Continuar partida';if(f>=1){$('bPlay').disabled=false;save()}})}
+ if(awayFrom&&away>3){catchUp(away,f=>{$('bPlay').textContent=f<1?`El mundo avanza… ${Math.round(f*100)}%`:'Continuar partida';if(f>=1)save()})}
  else $('bPlay').textContent='Continuar partida'}else genWorld((R()*1e9)|0);
 $('bSave').classList.add('hide');selTool(0);wasNight=night();
 /* ===== Tiempo real: el mundo sigue vivo mientras no juegas ===== */
@@ -667,13 +668,14 @@ function dur(s){const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h
 function report(sec,a){const b=snap(),p=[],dv=b.v-a.v,dc=b.c-a.c,dt=b.t-a.t;
  if(dv)p.push(`${dv>0?'+':''}${dv} aldeano${Math.abs(dv)>1?'s':''}`);if(dc)p.push(`${dc>0?'+':''}${dc} casa${Math.abs(dc)>1?'s':''}`);if(dt>0)p.push(`+${dt} templo${dt>1?'s':''}`);
  msg(`Mientras no estabas (${dur(sec)}): ${p.length?p.join(', '):'todo siguió tranquilo'}`)}
-// Simula el tiempo pasado a pasos de 1/4 s, por tandas para no congelar la página
-function catchUp(sec,done){sec=Math.min(sec,MAXAWAY);const total=Math.floor(sec*2),start=Date.now()-sec*1000,a=snap();let i=0;catching=true;
- function chunk(){const end=Math.min(total,i+3000);for(;i<end;i++){simNow=start+i*500;update(.5);if(!V.length&&res.fe<TOOLS[6].c)break}
-  FX=[];if(i<total&&(V.length||res.fe>=TOOLS[6].c)){if(done)done(i/total);setTimeout(chunk,0)}else{catching=false;simNow=simTo=Date.now();wasNight=night();held=null;report(sec,a);if(done)done(1)}}
+// Simula el tiempo pasado a pasos de 1/2 s, por tandas para no congelar la página
+function catchUp(sec,done){sec=Math.min(sec,MAXAWAY);const total=Math.floor(sec*2),start=Date.now()-sec*1000,a=snap(),g=worldGen;let i=0;catching=true;
+ function chunk(){if(g!==worldGen)return;let ok=true;try{const end=Math.min(total,i+3000);for(;i<end;i++){simNow=start+i*500;update(.5);if(!V.length&&res.fe<TOOLS[6].c)break}}catch(e){ok=false;console.error(e)}
+  FX=[];if(ok&&i<total&&(V.length||res.fe>=TOOLS[6].c)){if(done)done(i/total);setTimeout(chunk,0)}else{catching=false;simNow=simTo=Date.now();wasNight=night();held=null;report(sec,a);if(done)done(1)}}
  chunk()}
 let last=performance.now(),acc=0,realT=0;
-function frame(now){let dt=Math.min(.1,(now-last)/1000);last=now;realT+=dt;
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;realT+=dt;
+ try{if(innerWidth&&innerHeight&&(Math.ceil(innerWidth/S)!==W||Math.ceil(innerHeight/S)!==HH))resize();
  pollPad(dt);if(!menuOpen)keyPan(dt);
  if(catching)simTo=Date.now();else{const gap=(Date.now()-simTo)/1000;simTo=Date.now();
   if(live()&&gap>3){drop();catchUp(gap)}
@@ -681,7 +683,7 @@ function frame(now){let dt=Math.min(.1,(now-last)/1000);last=now;realT+=dt;
  if(menuOpen)cam.x+=dt*6;
  if(held){const w=world(ptr.x,ptr.y);held.x=clamp(w.x,0,N*T-1);held.y=clamp(w.y+9,0,N*T-1)}
  for(const b of BOLTS)b.t-=dt;BOLTS=BOLTS.filter(b=>b.t>0);shake=Math.max(0,shake-dt*20);flash=Math.max(0,flash-dt*2.5);
- draw();ui(dt);requestAnimationFrame(frame)}
+ draw();ui(dt)}catch(e){console.error(e)}}
 requestAnimationFrame(frame);
 }
 </script>
