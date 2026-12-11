@@ -101,7 +101,7 @@ canvas.ic{image-rendering:pixelated}
   <h3>Mando</h3>
   <ul><li>Stick izquierdo: cursor. Stick derecho: mover el mundo.</li><li>A: usar poder. LB / RB: cambiar poder. LT / RT: zoom.</li><li>Start: pausa. Select: menú.</li></ul>
   <h3>Tiempo real</h3>
-  <ul><li>El día y la noche siguen la hora de tu reloj, y cada día de juego es un día real.</li><li>Tu pueblo sigue viviendo aunque cierres el juego (hasta 12 horas seguidas): al volver verás qué ha pasado.</li></ul>
+  <ul><li>El día y la noche siguen la hora de tu reloj, y cada día de juego es un día real.</li><li>Tu pueblo sigue viviendo aunque cierres el juego (hasta 24 horas seguidas): al volver verás qué ha pasado.</li></ul>
   <h3>Consejos</h3>
   <ul><li>De noche salen lobos del bosque: fulmínalos con el Rayo o pon a tus aldeanos a salvo con la Mano.</li><li>La comida trae nuevos aldeanos; la madera, casas. Sin casas no hay sitio para más gente.</li><li>La lluvia riega los campos, hace crecer árboles y apaga incendios.</li><li>Ver milagros buenos de cerca da fe extra.</li></ul>
   <button class="big" id="bHelpOk">Entendido</button>
@@ -117,7 +117,11 @@ canvas.ic{image-rendering:pixelated}
 {
 'use strict';
 /* ===== Dirección artística: pixel art, casilla de 8 px, paleta limitada ===== */
-const N=128,T=8,MAXAWAY=12*3600;
+const N=128,T=8,MAXAWAY=24*3600;
+/* Ritmo del pueblo para un mundo que vive en tiempo real durante días: nacer, construir, talar,
+   cultivar, comer, rezar y crecer los árboles va 300 veces más lento que al principio.
+   Andar, el fuego, los lobos y los poderes no cambian. */
+const PACE=1/300;
 const PAL={k:'#231a2e',K:'#4a4550',s:'#f0c090',S:'#e6e0d6',c:'#f7f3ea',v:'#bdb3a6',h:'#4a2c1a',d:'#3a2a20',y:'#ffe98a',Y:'#ffd23a',o:'#ff9b2f',O:'#d63a1a',R:'#c4472f',Q:'#8e2f25',w:'#eef0f8',W:'#ffffff',n:'#a8b4c8',b:'#6b4426',B:'#9a6a3a',a:'#dcb47c',A:'#b08450',l:'#6cc04a',L:'#3f8a33',D:'#2a5e2a',p:'#3e8a5a',P:'#2a6a46',q:'#1b4a35',g:'#5fa83e',G:'#3f7f35',e:'#ff5040',u:'#9aa0aa',U:'#5d626e',r:'#e0405a',x:'#7aa8ff',m:'#dfe6ff',z:'#ffd66b',t:'#5a3820'};
 const ROBES=[['#3d6fd6','#2a4fa0'],['#d6513d','#a03a2a'],['#43a86b','#2e7a4c'],['#d9a83a','#a07a20'],['#9a5ad6','#6d3ea0'],['#e07aa8','#a8517a']];
 const SP={
@@ -316,14 +320,14 @@ function updV(v,dt){v.an+=dt;if(v.hop>0)v.hop-=dt;if(v.held)return;
   case'pasear':if(v.tm>1+R()*2)v.job=null;break;
   case'rezar':if(!B.includes(v.ref)){v.job=null;break}if(R()<dt*.5)part(v.x,v.y-9,0,-8,.8,'#ffe98a',1,0);if(v.tm>6)v.job=null;break;
   case'talar':{const k=v.ref;if(!TR[k]||FIRE[k]){v.job=null;break}v.fl=(k%N)*T+4<v.x;
-   if((v.tm*2|0)!==((v.tm-dt)*2|0)){part(v.x+(v.fl?-3:3),v.y-4,(R()-.5)*20,-15,.4,'#9a6a3a',1,50);if(onScreen(v.x,v.y))sfx('chop')}
-   if(v.tm>3){v.carry=TR[k]*2+1;TR[k]=0;const h=nearestHouse(v.x,v.y),c=h?bCenter(h):center();setT(v,c.x+(R()-.5)*8,c.y+2,'llevar')}break}
+   if((v.tm|0)!==((v.tm-dt)|0)){part(v.x+(v.fl?-3:3),v.y-4,(R()-.5)*20,-15,.4,'#9a6a3a',1,50);if(onScreen(v.x,v.y))sfx('chop')}
+   if(v.tm>3/PACE){v.carry=TR[k]*2+1;TR[k]=0;const h=nearestHouse(v.x,v.y),c=h?bCenter(h):center();setT(v,c.x+(R()-.5)*8,c.y+2,'llevar')}break}
   case'llevar':res.madera+=v.carry;v.carry=0;v.job=null;break;
   case'granja':{const f=v.ref;if(!B.includes(f)){v.job=null;break}
    if(f.grow>=1){f.grow=0;res.comida+=10;for(let i=0;i<5;i++)part(v.x,v.y-4,(R()-.5)*24,-R()*20,.6,'#e8c450',1,40);v.job=null;break}
-   f.grow=Math.min(1,f.grow+dt*.035);if(R()<dt)part(v.x,v.y-2,(R()-.5)*10,-10,.4,'#7a5232',1,40);if(v.tm>6)v.job=null;break}
+   f.grow=Math.min(1,f.grow+dt*.035*PACE);if(R()<dt)part(v.x,v.y-2,(R()-.5)*10,-10,.4,'#7a5232',1,40);if(v.tm>6)v.job=null;break}
   case'construir':{const b=v.ref;if(!B.includes(b)||b.prog>=1){v.job=null;break}
-   b.prog+=dt*BDEF[b.t].rate;if(R()<dt*2)part(v.x,v.y-6,(R()-.5)*16,-12,.4,'#dcb47c',1,40);
+   b.prog+=dt*BDEF[b.t].rate*PACE;if(R()<dt*2)part(v.x,v.y-6,(R()-.5)*16,-12,.4,'#dcb47c',1,40);
    if(b.prog>=1){b.prog=1;b.hp=BDEF[b.t].hp;if(b.t!=='campo'){msg(b.t==='casa'?'¡Nueva casa construida!':'¡Han construido un templo en tu honor!');sfx('build')}for(const o of V)if(o.ref===b&&o.job==='construir')o.job=null}break}
  }}
 function kill(e,why){const W_=WF.includes(e);if(W_){WF.splice(WF.indexOf(e),1);for(let i=0;i<8;i++)puff(e.x,e.y-2,'#9aa0aa');return}
@@ -441,19 +445,19 @@ function update(dt){time+=dt;const nt=night();
   if(r.t<=0)RAINS.splice(RAINS.indexOf(r),1)}
  for(const m of[...METS]){m.t+=dt/1.1;m.x=m.sx+(m.tx-m.sx)*m.t;m.y=m.sy+(m.ty-m.sy)*m.t;part(m.x,m.y,(R()-.5)*10,(R()-.5)*10,.5,R()<.5?'#ff9b2f':'#ffe98a',1,0);if(m.t>=1){METS.splice(METS.indexOf(m),1);impact(m)}}
  for(const p of FX){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt}FX=FX.filter(p=>p.l>0);
- for(const b of B)if(b.t==='campo'&&b.prog>=1)b.grow=Math.min(1,b.grow+dt*.004);
+ for(const b of B)if(b.t==='campo'&&b.prog>=1)b.grow=Math.min(1,b.grow+dt*.004*PACE);
  // economía
  const pop=V.length;let fe=0;const tp=B.filter(b=>b.t==='templo'&&b.prog>=1).length;
  for(const v of V)fe+=v.st==='dentro'?.06:v.job==='rezar'&&!v.mv?.15:.03;
- res.fe=Math.min(999,res.fe+(fe+tp*.15)*dt);
- res.comida-=V.filter(v=>v.st!=='dentro').length*.045*dt;
- if(res.comida<=0){res.comida=0;for(const v of V)v.hp-=.025*dt;tmr.hunger-=dt;if(tmr.hunger<=0&&pop){tmr.hunger=20;msg('¡Tu pueblo pasa hambre! Necesita campos y lluvia.')}for(const v of[...V])if(v.hp<=0)kill(v,'de hambre')}
- else for(const v of V)v.hp=Math.min(3,v.hp+.05*dt);
- tmr.grow+=dt;while(tmr.grow>=.25){tmr.grow-=.25;for(let n=0;n<100;n++){const k=(R()*N*N)|0;
+ res.fe=Math.min(999,res.fe+(fe+tp*.15)*dt*PACE);
+ res.comida-=V.filter(v=>v.st!=='dentro').length*.045*dt*PACE;
+ if(res.comida<=0){res.comida=0;for(const v of V)v.hp-=.025*dt*PACE;tmr.hunger-=dt;if(tmr.hunger<=0&&pop){tmr.hunger=20;msg('¡Tu pueblo pasa hambre! Necesita campos y lluvia.')}for(const v of[...V])if(v.hp<=0)kill(v,'de hambre')}
+ else for(const v of V)v.hp=Math.min(3,v.hp+.05*dt*PACE);
+ tmr.grow+=dt;while(tmr.grow>=.25/PACE){tmr.grow-=.25/PACE;for(let n=0;n<100;n++){const k=(R()*N*N)|0;
   if(TR[k]===1){if(R()<.25)TR[k]=2}else if(TR[k]===2){if(R()<.08)TR[k]=3}else if(!TR[k]){const x=k%N,y=(k/N)|0;let nb=0;for(const d of DIRS){const nx=x+d[0],ny=y+d[1];if(nx>=0&&ny>=0&&nx<N&&ny<N&&TR[idx(nx,ny)]>=2)nb++}
    if(nb&&treeOK(k)&&R()<.012*nb){TR[k]=1;TK[k]=TY[k]>=4?1:0}}}}
  if((tmr.plan-=dt)<=0){tmr.plan=2;plan()}
- if((tmr.birth-=dt)<=0){tmr.birth=7;if(pop>=2&&pop<Math.min(150,capacity())&&res.comida>=15){const hs=B.filter(b=>b.t==='casa'&&b.prog>=1),h=hs[(R()*hs.length)|0],c=h?bCenter(h):center();
+ if((tmr.birth-=dt)<=0){tmr.birth=7/PACE;if(pop>=2&&pop<Math.min(150,capacity())&&res.comida>=15){const hs=B.filter(b=>b.t==='casa'&&b.prog>=1),h=hs[(R()*hs.length)|0],c=h?bCenter(h):center();
   res.comida-=12;const v=newV(c.x+(R()-.5)*6,c.y+2);if(!walk(v.x,v.y)){v.x=V[0].x;v.y=V[0].y}v.hop=.6;icon(v.x,v.y,'heart');if(onScreen(v.x,v.y))sfx('life')}}
  if((tmr.wolf-=dt)<=0){tmr.wolf=6;if(nt&&WF.length<Math.min(6,1+Math.floor(pop/7))&&R()<.6)spawnWolf()}
  if((tmr.goal-=dt)<=0){tmr.goal=1;if(goal<GOALS.length&&GOALS[goal].ok()){goal++;res.fe=Math.min(999,res.fe+30);sfx('win');msg(goal<GOALS.length?'¡Objetivo cumplido! +30 de fe':'¡Eres una deidad legendaria! Sigue jugando libremente.')}
@@ -664,8 +668,8 @@ function report(sec,a){const b=snap(),p=[],dv=b.v-a.v,dc=b.c-a.c,dt=b.t-a.t;
  if(dv)p.push(`${dv>0?'+':''}${dv} aldeano${Math.abs(dv)>1?'s':''}`);if(dc)p.push(`${dc>0?'+':''}${dc} casa${Math.abs(dc)>1?'s':''}`);if(dt>0)p.push(`+${dt} templo${dt>1?'s':''}`);
  msg(`Mientras no estabas (${dur(sec)}): ${p.length?p.join(', '):'todo siguió tranquilo'}`)}
 // Simula el tiempo pasado a pasos de 1/4 s, por tandas para no congelar la página
-function catchUp(sec,done){sec=Math.min(sec,MAXAWAY);const total=Math.floor(sec*4),start=Date.now()-sec*1000,a=snap();let i=0;catching=true;
- function chunk(){const end=Math.min(total,i+3000);for(;i<end;i++){simNow=start+i*250;update(.25);if(!V.length&&res.fe<TOOLS[6].c)break}
+function catchUp(sec,done){sec=Math.min(sec,MAXAWAY);const total=Math.floor(sec*2),start=Date.now()-sec*1000,a=snap();let i=0;catching=true;
+ function chunk(){const end=Math.min(total,i+3000);for(;i<end;i++){simNow=start+i*500;update(.5);if(!V.length&&res.fe<TOOLS[6].c)break}
   FX=[];if(i<total&&(V.length||res.fe>=TOOLS[6].c)){if(done)done(i/total);setTimeout(chunk,0)}else{catching=false;simNow=simTo=Date.now();wasNight=night();held=null;report(sec,a);if(done)done(1)}}
  chunk()}
 let last=performance.now(),acc=0,realT=0;
