@@ -247,8 +247,8 @@ const ruinLight=new THREE.PointLight(0xff7a2a,60,30,1.5);ruinLight.position.set(
   for(const [rr,sc] of [[CAVE.r+2.6,1],[CAVE.r+6,1.5]]){
     const n=Math.round(TAU*rr/(2.5*sc));
     for(let i=0;i<n;i++){const a=i/n*TAU;
-      if(Math.abs(((a+Math.PI/2)+TAU)%TAU-Math.PI)>Math.PI-.2&&rr<CAVE.r+4)continue;
       const x=CAVE.x+Math.cos(a)*rr,z=CAVE.z+Math.sin(a)*rr;
+      if(z<CAVE.z&&Math.abs(x-CAVE.x)<5.5+1.9*sc)continue; // salida de la cueva (norte)
       if(Math.hypot(x,z)>104&&rr>CAVE.r+4)continue;
       list.push([x,z,2*sc*rand(.9,1.25),rand(2,3.4)*sc,0x5d566e]);addCol(x,z,1.9*sc);}
   }
