@@ -38,9 +38,11 @@ button.pri{background:var(--luz);color:#3a2044;font-weight:700}
 #joy{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:#241a3877;box-shadow:inset 0 0 0 3px #fff3;pointer-events:auto;touch-action:none}
 #nub{position:absolute;left:42px;top:42px;width:56px;height:56px;border-radius:50%;background:#ffc552cc}
 .tb{position:absolute;width:62px;height:62px;pointer-events:auto;touch-action:none;background:#463463cc;padding:14px}
-#bj{right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:78px;height:78px;background:#ffc552cc;color:#3a2044}
-#bh{right:calc(104px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom))}
-#act{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom));pointer-events:auto;background:var(--tur);color:#1d2440;font-weight:700}
+#aim{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:#7a2f5277;box-shadow:inset 0 0 0 3px #ffc55288;pointer-events:auto;touch-action:none}
+#anub{position:absolute;inset:27%;border-radius:50%;background:#463463e6 center/62% no-repeat;box-shadow:0 0 0 3px var(--luz);image-rendering:pixelated;pointer-events:none}
+#bj{right:calc(162px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:66px;height:66px;background:#ffc552cc;color:#3a2044}
+#bh{right:calc(164px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom))}
+#act{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(166px + env(safe-area-inset-bottom));pointer-events:auto;background:var(--tur);color:#1d2440;font-weight:700}
 #ui{position:fixed;inset:0;background:#120b20b8;display:grid;place-items:center;padding:calc(8px + env(safe-area-inset-top)) 8px 8px}
 #win{background:var(--pan);box-shadow:0 0 0 3px #1a1129,0 0 0 6px var(--lin);width:min(900px,100%);max-height:calc(100dvh - 24px);overflow:auto;padding:14px;touch-action:pan-y}
 #win.sm{width:min(470px,100%)}#win.big{width:min(1240px,100%)}
@@ -70,7 +72,7 @@ h2{margin:0;font-size:24px;line-height:1.1;font-weight:700}h3{margin:12px 0 6px;
 .touch #name{display:none}
 @media(max-width:900px){.g{grid-template-columns:repeat(8,minmax(0,1fr))}#stats{width:140px}#top{gap:8px}.eq div{width:60px;font-size:13px}}
 @media(max-width:620px){#stats{width:170px}#top{flex-wrap:wrap}#hot{order:3;flex:1 1 100%}.cols{grid-template-columns:minmax(0,1fr);gap:4px}.g{grid-template-columns:repeat(8,minmax(0,1fr))}.rl{max-height:none}}
-@media(max-height:460px){#quest{font-size:14px;padding:3px 8px;max-width:270px}#menu{gap:7px;padding:8px}#menu p{font-size:15px}#joy{width:124px;height:124px}#nub{left:34px;top:34px}}
+@media(max-height:460px){#quest{font-size:14px;padding:3px 8px;max-width:270px}#menu{gap:7px;padding:8px}#menu p{font-size:15px}#joy,#aim{width:124px;height:124px}#act{bottom:150px}#nub{left:34px;top:34px}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
@@ -87,6 +89,7 @@ h2{margin:0;font-size:24px;line-height:1.1;font-weight:700}h3{margin:12px 0 6px;
  <div id="msg"></div><div id="name"></div>
 </div>
 <div id="touch" hidden><div id="joy"><div id="nub"></div></div>
+ <div id="aim" aria-label="Usar objeto"><div id="anub"></div></div>
  <button class="tb" id="bj" aria-label="Saltar"><svg viewBox="0 0 12 12"><path d="M6 1l5 5H8v5H4V6H1z"/></svg></button>
  <button class="tb" id="bh" aria-label="Gancho" hidden><svg viewBox="0 0 12 12"><path d="M5 0h2v7h1V6h2v3H9v1H8v1H4v-1H3V9H2V6h2v1h1z"/></svg></button></div>
 <button id="act" hidden></button>

@@ -15,10 +15,10 @@ let mus=0,mi=4;function music(){if(!AC||!sndOn||!S||paused&&paused!='inv')return
 
 // ---------- estado vivo ----------
 let P,mobs=[],shots=[],drops=[],parts=[],nums=[],boss=null,npc=null,cam={x:0,y:0,sh:0},paused='menu',freeze=0,uiMode=null,chestI=-1,held=null;
-const inp={l:0,r:0,u:0,d:0,jump:0,jp:0,use:0,ax:0,ay:0,wx:0,wy:0,mode:'mouse',act:0,hook:0};
+const inp={l:0,r:0,u:0,d:0,jump:0,jp:0,use:0,ax:0,ay:0,wx:0,wy:0,mode:'mouse',act:0,hook:0,st:0,sx:1,sy:0,mag:0,lock:null};
 const DAY=60*60*13,night=()=>ss(.56,.67,S.t)*(1-ss(.94,1,S.t));
 function newGame(slot){S={slot,t:.08,tick:0,seed:Math.random()*1e9|0,q:0,play:0,won:0,k1:0,deep:80};genWorld(S.seed);
- S.inv=Array(40).fill(null);S.eq=[null,null,null];S.sel=0;S.hp=100;S.mhp=100;S.oil=100;S.coins=0;S.inv[0]={k:'pico0',n:1};S.inv[1]={k:'espada0',n:1};S.inv[2]={k:'farolito',n:5};S.pos=null;start();save()}
+ S.inv=Array(40).fill(null);S.eq=[null,null,null];S.sel=0;S.hp=100;S.mhp=100;S.oil=100;S.coins=0;S.inv[0]={k:'pico0',n:1};S.inv[1]={k:'espada0',n:1};S.inv[2]={k:'farolito',n:5};S.pos=null;start();save();if(inp.mode=='touch')msg('Arrastra el botón del pico hacia lo que quieras romper',480)}
 function start(){P={x:0,y:0,w:9,h:21,vx:0,vy:0,f:1,g:0,an:0,inv:60,sw:0,swN:0,swA:0,coy:0,jb:0,dj:0,step:0,dig:null,hook:null,peak:0,dead:0,cd:0,player:1};
  const p=S.pos||[S.spawn[0]*T,S.spawn[1]*T-24];P.x=p[0];P.y=p[1];P.peak=P.y;if(S.pos==null){let n=0;while(hits(P,P.x,P.y)&&n++<40)P.y-=T}
  mobs=[];shots=[];drops=[];parts=[];nums=[];boss=null;npc=null;held=null;cam.x=P.x;cam.y=P.y;$('menu').hidden=true;$('hud').hidden=false;$('dead').hidden=true;paused=null;$('touch').hidden=inp.mode!='touch';closeUI();hud(1)}
@@ -80,6 +80,32 @@ function dig(tx,ty,it){const id=at(tx,ty),t=TD[id];if(!id||!inb(tx,ty))return P.
  if(ty>=H-1||tx<1||tx>=W-1||(t.pow||0)>it.pow){if(P.cd<=0){P.cd=24;sfx('dig');msg(t.pow==99?'El brasero no se puede romper':'Necesitas un pico mejor (potencia '+(t.pow||4)+')')}return P.dig=null}
  if(!P.dig||P.dig.x!=tx||P.dig.y!=ty)P.dig={x:tx,y:ty,p:0};P.dig.p+=it.spd/(t.hard*60);if(S.tick%12==0){sfx('dig');puff(tx*T+6,ty*T+6,t.ramp||t.ore||['#ad6656'],2,1)}
  if(P.dig.p>=1){P.dig=null;breakT(tx,ty)}}
+// ¿cabe el objeto en esta casilla? (sin avisos: lo usa la ayuda táctil)
+function canPlace(tx,ty,it){if(!inb(tx,ty))return false;const i=ty*W+tx,cur=tile[i],pl=(a,b)=>TD[at(a,b)].plat,near=isSolid(tx-1,ty)||isSolid(tx+1,ty)||isSolid(tx,ty-1)||isSolid(tx,ty+1)||wall[i]||pl(tx-1,ty)||pl(tx+1,ty)||pl(tx,ty+1);
+ if(it.wall)return !wall[i]&&!TD[cur].solid&&!!(near||wall[i-1]||wall[i+1]||wall[i-W]||wall[i+W]);
+ const id=it.place,t=TD[id];if(cur&&cur!=PLANT||!near||t.foot&&!isSolid(tx,ty+1)&&!pl(tx,ty+1)||id==SEED&&![GRASS,MYC,SALT].includes(at(tx,ty+1))||(liq[i]&15)>4&&t.obj)return false;
+ if(t.solid){const b={x:tx*T,y:ty*T,w:T,h:T};if(over(b,P)||mobs.some(m=>over(b,m)))return false}return true}
+// Ayuda táctil 1: joystick de acción. Elige la casilla útil según la dirección (túnel, pozo o escalera por los que cabes).
+const keep=id=>{const t=TD[id];return!id||id==TORCH||id==BRAZ||!!(t.st||t.act||t.plat||t.wallE)};
+function smart(it){const n=Math.hypot(inp.sx,inp.sy)||1,X=inp.sx/n,Y=inp.sy/n,h=Math.abs(X)>.38?Math.sign(X):0,v=Math.abs(Y)>.38?Math.sign(Y):0,b=Math.floor((P.y+P.h-1)/T),l=Math.floor(P.x/T),r=Math.floor((P.x+P.w-.01)/T),f=h>0?r:l,C=[],mid=(P.x+4.5)/T|0,own=y=>{C.push([mid,y]);for(let x=l;x<=r;x++)if(x!=mid)C.push([x,y])};
+ if(it.tool=='pico'){for(let k=1;k<5;k++){const x=f+h*k;if(h&&!v)C.push([x,b-1],[x,b]);else if(!h)own(v>0?b+k:b-1-k);else if(v<0){if(k==1)own(b-2);C.push([x,b-1-k],[x,b-k])}else C.push([x,b+k],[x,b-1+k],[x,b-2+k])}
+  const c=C.filter(([x,y])=>!keep(at(x,y)));return c.find(([x,y])=>(TD[at(x,y)].pow||0)<=it.pow)||c[0]||null}
+ if(it.tool=='mazo'){for(let k=0;k<5;k++)C.push([mid+h*k,b-1+v*k],[mid+h*k,b+v*k]);return C.find(([x,y])=>inb(x,y)&&wall[y*W+x]&&!TD[at(x,y)].solid)||null}
+ const t=TD[it.place];
+ if(it.wall)for(let k=0;k<5;k++)C.push([mid+h*k,b-1+v*k],[mid+h*k,b+v*k]);
+ else if(t.foot)for(let k=1;k<4;k++){const x=mid+(h||P.f)*k;C.push([x,b],[x,b+1],[x,b-1],[x,b+2])}
+ else if(t.obj)for(let k=0;k<4;k++)C.push([mid+h*k,b-1+v*k]);
+ else if(h&&!v)C.push([f+h,b+1],[f+h,b],[f+h,b-1]);
+ else if(!h)v>0?C.push([mid,b+1],[l,b+1],[r,b+1]):C.push([mid,b-2],[mid,b-3],[mid,b-4]);
+ else if(v<0)C.push([f+h,b],[f+h,b-1],[f+h,b-2]);else C.push([f+h,b+1],[f+h,b+2]);
+ return C.find(([x,y])=>canPlace(x,y,it))||null}
+// Ayuda táctil 2: tocar cerca de un bloque vale. El imán solo actúa al apoyar o mover el dedo, para no romper de más.
+function magnet(it){const p=it.tool=='pico',fx=inp.wx/T,fy=inp.wy/T,tx=Math.floor(fx),ty=Math.floor(fy),ok=(x,y)=>inb(x,y)&&Math.hypot(x*T+6-P.x-4.5,y*T+6-P.y-9)<80&&(p?at(x,y)&&((x==tx&&y==ty)||!keep(at(x,y))):canPlace(x,y,it)),L=inp.lock;
+ if(L&&ok(...L))return L;if(ok(tx,ty)&&!(p&&at(tx,ty)==PLANT&&inp.mag))return inp.lock=[tx,ty];
+ if(!inp.mag){inp.lock=null;return Math.hypot(inp.wx-P.x-4,inp.wy-P.y-9)>80&&p?reachTile(inp.wx,inp.wy,1):null}
+ let b=null,bd=1.9;for(let y=ty-2;y<=ty+2;y++)for(let x=tx-2;x<=tx+2;x++){const d=Math.hypot(x+.5-fx,y+.5-fy)+(at(x,y)==PLANT?.6:0);if(d<bd&&ok(x,y)){bd=d;b=[x,y]}}
+ if(b){inp.mag=0;return inp.lock=b}return reachTile(inp.wx,inp.wy,p)}
+const target=it=>inp.st?smart(it):inp.mode=='touch'&&it.tool!='mazo'?magnet(it):reachTile(inp.wx,inp.wy,it.tool=='pico');
 function place(tx,ty,it){if(!inb(tx,ty)||P.cd>0)return;const i=ty*W+tx,cur=tile[i];
  const near=isSolid(tx-1,ty)||isSolid(tx+1,ty)||isSolid(tx,ty-1)||isSolid(tx,ty+1)||wall[i]||[at(tx-1,ty),at(tx+1,ty),at(tx,ty+1)].some(a=>TD[a].plat);
  if(it.wall){if(wall[i]||!near&&!wall[i-1]&&!wall[i+1]&&!wall[i-W]&&!wall[i+W])return;wall[i]=it.wall;dirty(tx,ty);useOne();P.cd=5;return sfx('put')}
@@ -125,15 +151,15 @@ function player(){
  if(P.inv>0)P.inv--;if(P.cd>0)P.cd--;if(P.sw>0)P.sw--;
  if(S.tick-(P.lh||0)>240&&S.tick%(has('anillo')?14:34)==0&&S.hp<S.mhp)S.hp++;if(S.oil<100&&S.tick%5==0)S.oil=Math.min(100,S.oil+1);
  // usar
- const s=sel(),it=s&&IT[s.k];if(!inp.use){P.dig=null;P.used=0;return}if(!it){return}
+ const s=sel(),it=s&&IT[s.k];P.tg=null;if(inp.use&&it&&inp.mode=='touch'&&(it.tool=='pico'||it.tool=='mazo'||it.place||it.wall))P.tg=target(it);if(!inp.use){P.dig=null;P.used=0;return}if(!it){return}
  P.f=inp.wx>P.x+4?1:-1;const a=Math.atan2(inp.wy-P.y-9,inp.wx-P.x-4);
  const swing=()=>{if(!P.sw){P.sw=P.swN=it.use||18;P.swA=a;P.swid=(P.swid||0)+1;return 1}};
- if(it.tool=='pico'){if(swing()&&!P.dig)sfx('swing');const r=reachTile(inp.wx,inp.wy,1);r?dig(r[0],r[1],it):P.dig=null;melee(it)}
- else if(it.tool=='mazo'){if(swing()){const r=reachTile(inp.wx,inp.wy);if(r&&inb(...r)){const i=r[1]*W+r[0],w=wall[i];if(w&&!TD[tile[i]].solid){wall[i]=0;dirty(r[0],r[1]);if(WDROP[w])drop(WDROP[w],1,r[0]*T,r[1]*T);puff(r[0]*T+6,r[1]*T+6,TD[WD[w]].ramp,6);sfx('brk')}else sfx('swing')}}}
+ if(it.tool=='pico'){if(swing()&&!P.dig)sfx('swing');const r=target(it);r?dig(r[0],r[1],it):P.dig=null;melee(it)}
+ else if(it.tool=='mazo'){if(swing()){const r=target(it);if(r&&inb(...r)){const i=r[1]*W+r[0],w=wall[i];if(w&&!TD[tile[i]].solid){wall[i]=0;dirty(r[0],r[1]);if(WDROP[w])drop(WDROP[w],1,r[0]*T,r[1]*T);puff(r[0]*T+6,r[1]*T+6,TD[WD[w]].ramp,6);sfx('brk')}else sfx('swing')}}}
  else if(it.tool=='espada'){if(swing())sfx('swing');melee(it)}
  else if(it.tool=='arco'){if(!P.sw){if(!count('flecha')){if(!P.used)msg('No te quedan flechas')}else{swing();take('flecha',1);shots.push({x:P.x+4,y:P.y+9,vx:Math.cos(a)*7,vy:Math.sin(a)*7,g:.06,d:it.dmg,k:'flecha',me:1,t:140});sfx('shoot')}}}
  else if(it.tool=='vara'){if(!P.sw){if(S.oil<it.oil){if(!P.used)msg('Falta aceite: espera un momento')}else{swing();S.oil-=it.oil;shots.push({x:P.x+4,y:P.y+9,vx:Math.cos(a)*5.4,vy:Math.sin(a)*5.4,g:0,d:it.dmg,k:'centella',me:1,t:90,pi:2});sfx('magic')}}}
- else if(it.place||it.wall){const r=reachTile(inp.wx,inp.wy);r&&place(r[0],r[1],it)}
+ else if(it.place||it.wall){if(P.cd<=0){const r=target(it),n=s.n;if(r){place(r[0],r[1],it);if(inp.mode=='touch'&&s.n<n){P.cd=Math.max(P.cd,13);inp.mag=0;inp.lock=null}}else if(inp.st&&!P.used)msg('Ahí no cabe: prueba otra dirección')}}
  else if(!P.used){
   if(it.heal){if(S.hp>=S.mhp)msg('Ya tienes toda la vida');else if(P.cd<=0){heal(it.heal);useOne();P.cd=40;sfx('pick')}}
   else if(it.sap){if(S.mhp>=240)msg('Tu llama no puede crecer más');else{S.mhp+=20;heal(20);useOne();sfx('quest');puff(P.x+4,P.y+8,['#ff6a82','#ffc552'],24,2.4);msg('Tu vida máxima sube a '+S.mhp)}}
