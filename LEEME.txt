@@ -31,8 +31,9 @@ de Claude no pasa a la app instalada, y borrar los datos del navegador borra las
 
 VALDEHONDO (segundo juego)
 ==========================
-Supervivencia zombi en un pueblo de sierra. Está en la carpeta  valdehondo/  y es un solo archivo:
-  valdehondo/index.html
+Supervivencia zombi en un pueblo de sierra. Está en la carpeta  valdehondo/  y tiene dos archivos:
+  valdehondo/index.html   el juego
+  valdehondo/v1.html      la primera versión, solo para terminar partidas antiguas
 Con GitHub Pages estará en:  https://TU-USUARIO.github.io/TU-REPOSITORIO/valdehondo/
 También funciona abriendo el archivo directamente en el navegador.
 Sus partidas se guardan aparte de las de Mazmorras de Bloques.
