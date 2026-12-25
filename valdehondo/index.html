@@ -827,11 +827,13 @@ function updZ(z,dt){const p=S.p,dx=p.x-z.x,dy=p.y-z.y,d=hyp(dx,dy);z.fl=Math.max
     const f=z.f,X=z.x|0,Y=z.y|0,i0=I(X,Y);if(z.st===1){z.tm-=dt;if(z.tm<=0){z.st=0;z.f=null;return}}
     if(f.d[i0]<=1){if(z.st===1&&z.tm>5)z.tm=2+R()*4;z.st=1;z.tm=z.tm||4;tx=z.x+Math.cos(z.sd+tick*.4);ty=z.y+Math.sin(z.sd+tick*.4);sp*=.4}
     else{let b=f.d[i0],bi=-1,bx=0,by=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){if(!i&&!j)continue;const u=X+i,v=Y+j;if(!inB(u,v))continue;const n=I(u,v);if(f.d[n]>=b)continue;if(i&&j&&(solid(X+i,Y,1)||solid(X,Y+j,1)||solid(u,v,1)))continue;b=f.d[n];bi=n;bx=u;by=v}
-      if(bi>=0){tx=bx+.5;ty=by+.5;if(solid(bx,by,1)){z.a=Math.atan2(ty-z.y,tx-z.x);if(hyp(tx-z.x,ty-z.y)<1.25){z.bash=.5;z.mv=0;if(z.cd<=0){z.cd=1+R()*.5;hitObj(bx,by,6)}return}}}else z.tm=Math.min(z.tm||1,1),z.st=1}}
+      if(bi>=0){tx=bx+.5;ty=by+.5;if(solid(bx,by,1)){z.a=Math.atan2(ty-z.y,tx-z.x);if(hyp(tx-z.x,ty-z.y)<1.25){z.bash=.5;z.mv=0;if(z.cd<=0){z.cd=1+R()*.5;const F=z.f;hitObj(bx,by,6,F);
+        // insisten: solo un 4 % de los golpes les hace desistir, y contagian el objetivo a los ociosos
+        if(R()>.04){z.tm=Math.max(z.tm||0,9);z.lost=Math.min(z.lost||0,4)}else{z.st=0;z.f=null}}return}}}else z.tm=Math.min(z.tm||1,1),z.st=1}}
   else{z.mt-=dt;if(z.mt<=0){z.mt=3+R()*9;z.go=R()<.45?1:0;z.ta=R()*TAU;if(S.bellT>0&&W.campana&&R()<.8){z.st=1;z.f=field(...W.campana);z.tm=70}}if(z.go){z.a+=clamp(angDiff(z.ta,z.a),-dt*2,dt*2);const m=tryMove(z,Math.cos(z.a)*sp*dt,Math.sin(z.a)*sp*dt,.24,1);if(!m)z.go=0;z.mv=.5;z.ph+=dt*3}else z.mv*=.9;return}
   if(tx!=null){const a=Math.atan2(ty-z.y,tx-z.x);z.a+=clamp(angDiff(a,z.a),-dt*7,dt*7);const o=W.obj[I(z.x|0,z.y|0)];if(o&&(o.t==='ventana'||o.t==='mata'))sp*=.45;
     tryMove(z,Math.cos(a)*sp*dt,Math.sin(a)*sp*dt,.24,1);z.mv=lerp(z.mv,Math.min(1,.5+sp*.25),.2);z.ph+=dt*sp*4.2}else z.mv*=.85}
-function hitObj(x,y,dm){const o=W.obj[I(x,y)];if(!o)return;SN.porrazo(far(x,y));blood(x+.5,y+.5,3,'#8a6440');noise(x+.5,y+.5,8);if(o.hp==null)o.hp=OB[o.t].hp||60;o.hp-=dm;if(hyp(x-S.p.x,y-S.p.y)<5)cam.sh=Math.max(cam.sh,2.5);
+function hitObj(x,y,dm,goal){const o=W.obj[I(x,y)];if(!o)return;SN.porrazo(far(x,y));blood(x+.5,y+.5,3,'#8a6440');if(goal){for(const z of S.zs)if(z.st===0&&hyp(z.x-x,z.y-y)<7){z.st=1;z.f=goal;z.tm=16}}else noise(x+.5,y+.5,8);if(o.hp==null)o.hp=OB[o.t].hp||60;o.hp-=dm;if(hyp(x-S.p.x,y-S.p.y)<5)cam.sh=Math.max(cam.sh,2.5);
   if(o.t==='ventana'&&!o.br&&!o.bar&&o.hp<12){o.br=1;W.ver++;SN.cristal(far(x,y));return}
   if(o.hp<=0){if(o.bar>0){o.bar--;o.hp=o.t==='ventana'?26:50;SN.porrazo(far(x,y));W.ver++;return}if(o.t==='ventana'){o.br=1;W.ver++;return}if(o.items)for(const q of o.items)give(S.piles[I(x,y)]=S.piles[I(x,y)]||[],q);W.obj[I(x,y)]=null;W.ver++}}
 function killZ(z){z.dead=1;S.kills++;S.corpses.push({x:z.x,y:z.y,a:z.a,o:z.o,t:'cadaver',id:uid++});if(S.corpses.length>110)S.corpses.shift()}
