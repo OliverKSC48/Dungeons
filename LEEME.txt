@@ -27,3 +27,8 @@ ACTUALIZAR EL JUEGO MÁS ADELANTE
 AVISO SOBRE LAS PARTIDAS
 Las partidas se guardan en cada navegador o app por separado. Lo jugado en el enlace
 de Claude no pasa a la app instalada, y borrar los datos del navegador borra las partidas.
+
+CANDIL (otro juego, en la carpeta "candil")
+Es un juego aparte: un mundo 2D para cavar, construir, fabricar y luchar.
+Sube la carpeta candil entera (index.html, datos.js, mundo.js, juego.js y pantalla.js).
+Estará en:  https://TU-USUARIO.github.io/mazmorras/candil/
