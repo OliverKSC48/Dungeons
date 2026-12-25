@@ -27,3 +27,12 @@ ACTUALIZAR EL JUEGO MÁS ADELANTE
 AVISO SOBRE LAS PARTIDAS
 Las partidas se guardan en cada navegador o app por separado. Lo jugado en el enlace
 de Claude no pasa a la app instalada, y borrar los datos del navegador borra las partidas.
+
+
+VALDEHONDO (segundo juego)
+==========================
+Supervivencia zombi en un pueblo de sierra. Está en la carpeta  valdehondo/  y es un solo archivo:
+  valdehondo/index.html
+Con GitHub Pages estará en:  https://TU-USUARIO.github.io/TU-REPOSITORIO/valdehondo/
+También funciona abriendo el archivo directamente en el navegador.
+Sus partidas se guardan aparte de las de Mazmorras de Bloques.
